@@ -29,9 +29,11 @@ features = [
 ]
 
 [profile.release]
-lto = "thin"
-codegen-units = 4
-strip = true
+# LTO ve sembol silme bilerek kapalı: kazancı küçük, ama bazı antivirüsler
+# böyle derlenmiş imzasız dosyayı "gizlenmiş" sayıyor (VirusTotal ile ölçüldü).
+lto = false
+codegen-units = 16
+strip = false
 
 [features]
 # Yalnızca uçtan uca test için: başka programların ürettiği tuşları da gerçek say.

@@ -37,7 +37,8 @@ jobs:
           subject-path: |
             EasyPeek-windows-x64.zip
             paket/EasyPeek.exe
-      - run: gh release create $env:GITHUB_REF_NAME EasyPeek-windows-x64.zip SHA256SUMS.txt --verify-tag --generate-notes
+      # Taslak olarak açılır: dosyalar VirusTotal'da taranmadan herkese sunulmaz.
+      - run: gh release create $env:GITHUB_REF_NAME EasyPeek-windows-x64.zip SHA256SUMS.txt --verify-tag --generate-notes --draft
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
