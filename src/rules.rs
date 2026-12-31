@@ -3,7 +3,7 @@
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Level {
-    /// Yapımcının yazılı kuralı bu işi yasaklıyor. EasyPeek burada hiç çalışmaz.
+    /// Yapımcının yazılı kuralı izin vermiyor. EasyPeek burada hiç çalışmaz.
     Forbidden,
     /// Makro ya da girdi değiştirme yasak, ama bu özellik için açık bir cevap yok.
     Unclear,

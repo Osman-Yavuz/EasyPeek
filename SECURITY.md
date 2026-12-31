@@ -2,7 +2,7 @@
 
 ## Açık bildirme
 
-Güvenlik açığını herkese açık issue olarak yazma. Depodaki **Security > Report a vulnerability** bölümünden özel olarak bildir.
+Güvenlik açığını herkese açık issue olarak yazma. [Buradan özel olarak bildir](https://github.com/Osman-Yavuz/EasyPeek/security/advisories/new).
 
 Yalnızca en son sürüm desteklenir.
 
@@ -11,7 +11,7 @@ Yalnızca en son sürüm desteklenir.
 Klavye dinleyen, yeni ve imzasız programlar bazı antivirüslerde yanlış alarm verebilir. Önce dosyanın buradan geldiğini doğrula:
 
 ```powershell
-gh attestation verify EasyPeek-windows-x64.zip -R Osman-Yavuz/EasyPeek
+gh attestation verify EasyPeek-Kurulum-x64.exe -R Osman-Yavuz/EasyPeek
 ```
 
 Doğrulama geçmezse dosyayı çalıştırma, sil ve bildir. Geçerse antivirüsün adını ve verdiği tehdit adını issue olarak yaz. Antivirüsünü kapatma.
@@ -22,5 +22,10 @@ Doğrulama geçmezse dosyayı çalıştırma, sil ve bildir. Geçerse antivirüs
 - Seçtiğin tuşları `SendInput` ile gönderir.
 - Öndeki programın dosya adını ve yönetici yetkisiyle çalışıp çalışmadığını okur.
 - Ayarlarını `%APPDATA%\EasyPeek\easypeek.toml` dosyasına yazar (yanında bir `easypeek.toml` varsa oraya). İstersen Windows başlangıcına kendini ekler.
+- Sözleşme onayını `%APPDATA%\EasyPeek\kabul.toml` dosyasına yazar.
 
-Oyunların belleğine veya dosyalarına erişmez, sürücü kurmaz, kendi kodunda ağ bağlantısı açmaz.
+Bunların hiçbiri sözleşmeyi kabul etmenden önce olmaz.
+
+Oyunların belleğine veya dosyalarına erişmez, sürücü kurmaz, kendi kodunda ağ bağlantısı açmaz, kendini yönetici yetkisiyle yeniden başlatmaz. Sen yönetici olarak açarsan ayar dosyalarına yazmaz.
+
+Son denetim: [docs/security/AUDIT.md](docs/security/AUDIT.md)

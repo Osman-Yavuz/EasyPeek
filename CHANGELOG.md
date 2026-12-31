@@ -7,6 +7,9 @@
 - Beş SOCD kuralı ve istediğin kadar tuş çifti
 - Tuşların canlı izi
 - Yalnızca listene eklediğin oyunlarda çalışma; başka programlarda klavye dinlenmez
-- Snap tap'i ya da makroları yasaklayan oyunlarda uyarı ve onay
+- Kuralları izin vermeyen oyunlarda (CS2, osu!, VALORANT, League of Legends, 2XKO) hiç çalışmama; kuralı belirsiz oyunlarda uyarı ve onay
+- Her açılışta kapalı başlama
+- Kurulumda ve ilk açılışta zorunlu sözleşme ve risk onayı
+- Yönetici yetkisi istemeyen kurulum programı ve taşınabilir sürüm
 - `%APPDATA%\EasyPeek` altında kalıcı ayarlar, isteyene taşınabilir kullanım
 - Sağ altta çalışma, `Ctrl+Alt+F8` kısayolu, Windows açılışında başlatma

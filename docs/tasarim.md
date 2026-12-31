@@ -33,7 +33,10 @@ Diğerleri:
 - **Ayar kaydı yarıda kalmaz.** Yeni dosya önce yanına yazılır, sonra eskisinin yerine konur.
 - **Grafik gerekene kadar yüklenmez.** Gizli başlarken pencere hiç kurulmaz; ana thread yalnızca ileti bekler.
 - **Klavye thread'i yavaşlatılmaz.** Windows 11 penceresiz programları tasarruf moduna alabilir ([SetThreadInformation](https://learn.microsoft.com/windows/win32/api/processthreadsapi/nf-processthreadsapi-setthreadinformation)). Yalnızca bu thread bunun dışında tutulur.
-- **Yönetici yetkisi istenmez.** Manifestte `asInvoker` yazar.
+- **Yönetici yetkisi istenmez.** Manifestte `asInvoker` yazar. Kullanıcı yine de yönetici olarak açarsa ayarlar yazılmaz: normal yetkiyle değiştirilebilen bir klasöre yüksek yetkiyle yazmak başka bir programa kapı açar.
+- **DLL'ler yalnızca System32'den aranır.** Program "İndirilenler" klasöründen açılabilir; oraya konan sahte bir DLL çalışmamalı. `opengl32.dll` kendi bağımlılığını eski yolla aradığı için gecikmeli yüklenir. Bu, testle bulundu.
+- **Her açılışta kapalı.** Açık kalmış bir ayar, kuralı değişen bir oyunda fark edilmeden çalışmasın.
+- **Onay penceresi düz Windows denetimleriyle.** Ekran kartı sürücüsü olmayan bilgisayarda da açılır ve onaydan önce hiçbir şey yüklenmemiş olur.
 - **C çalışma zamanı içeride.** VC++ paketi kurulu olmayan bilgisayarda da açılır.
 
 ## Ölçümler
@@ -50,6 +53,6 @@ Tek bir bilgisayarda (Windows 11, AMD ekran kartı) ölçüldü, seninki farklı
 
 ## Bilinen sınırlar
 
-- Yönetici yetkisiyle çalışan bir oyuna ulaşmak için EasyPeek'in de yönetici olarak açılması gerekir. Bu Windows'un kuralıdır.
+- Yönetici yetkisiyle çalışan bir oyuna ulaşmak için EasyPeek'i de elle yönetici olarak açman gerekir. Bu Windows'un kuralıdır. Doğrusu, oyunu yönetici olmadan açmaktır.
 - Gönderilen tuşlar Windows tarafından "yazılımla üretildi" diye işaretlenir. Oyunlar bunu görebilir. Gizlenmeye çalışılmaz.
 - Başka programların ürettiği tuşlar (örneğin AutoHotkey) dikkate alınmaz.

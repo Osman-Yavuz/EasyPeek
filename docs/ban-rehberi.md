@@ -1,6 +1,6 @@
 # Ban riski ve oyunların kuralları
 
-**Hiçbir snap tap programı "ban yedirmez" diye söz veremez, EasyPeek de vermiyor.** Kararı oyunun yapımcısı verir ve kurallar haber verilmeden değişebilir. Bu sayfa 31 Aralık 2026'da bulunabilenleri özetler; hukuki güvence değildir.
+**Hiçbir snap tap programı "ban yedirmez" diye söz veremez, EasyPeek de vermiyor.** Kararı oyunun yapımcısı verir ve kurallar haber verilmeden değişebilir. Bu sayfa 31 Aralık 2026 ve 1 Ocak 2027'de bulunabilenleri özetler; hukuki güvence değildir.
 
 ## Riski azaltmak için
 
@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | Counter-Strike 2 | **Yasak.** Resmi sunucularda maçtan atılırsın. ESL Pro Tour'da da yasak. | [Valve, 19.08.2024](https://store.steampowered.com/news/app/730/view/6500469346429600836), [ESL kural kitabı](https://pro.eslgaming.com/tour/2026/07/esl-pro-tour-counter-strike-rulebook-2026-update-2-changelog/) ¹ |
 | osu! | **Yasak.** Fiziksel hareketin oyundaki karşılığıyla aynı olmadığı makro, tuş ataması ve donanımlar yasak. Snap tap'in adı geçmiyor. | [osu! kuralları](https://osu.ppy.sh/wiki/en/Rules) |
-| VALORANT | Normal ve dereceli maçlar için açıklama bulunamadı. Resmi VCT maçlarında snap tap serbest, makrolar yasak. | [VCT oyun kuralları, madde 6 ve 7](https://cdn.sanity.io/files/dsfx7636/news_live/df2d3c161a9878583b3ca7f9c4d95d122bcde8f0.pdf) |
+| VALORANT, League of Legends, 2XKO | Riot'un koşulları izin vermediği betik ve otomasyon programlarını yasaklıyor; EasyPeek bu yüzden çalışmaz. Resmi VCT maçlarında snap tap serbest, makrolar yasak. Normal maçlar için ayrı bir açıklama bulunamadı. | [Riot koşulları, 7.1](https://www.riotgames.com/en/terms-of-service), [VCT oyun kuralları, madde 6 ve 7](https://cdn.sanity.io/files/dsfx7636/news_live/df2d3c161a9878583b3ca7f9c4d95d122bcde8f0.pdf) |
 | Rainbow Six Siege | Makrolar yasak. Snap tap için resmi karar yok. | [Davranış kuralları](https://www.ubisoft.com/en-gb/game/rainbow-six/siege/news-updates/4h4MEtQwhxnOtNrH6KGMi2/rainbow-six-siege-code-of-conduct), [temel kurallar](https://www.ubisoft.com/en-us/game/rainbow-six/siege/news-updates/r8JQttOHXnT902HHbw7x3/player-protection-core-rules) |
 | Apex Legends | Girdiyi değiştiren donanımla avantaj sağlamak kalıcı ban sebebi. Snap tap'in adı geçmiyor. | [EA, 04.03.2026](https://www.ea.com/games/apex-legends/apex-legends/news/breach-anti-cheat-update) |
 | Overwatch 2 | Resmi karar yok. Bir oyuncunun aktardığı destek cevabına göre oyunu otomatikleştiren her şey yasak. | [Forum başlığı](https://us.forums.blizzard.com/en/overwatch/t/ow-hall-effect-keyboards/1019911) |
@@ -35,7 +35,9 @@ BattlEye, makro araçları gibi programlar yüzünden oyuncuyu [atabileceğini, 
 ## EasyPeek ne yapıyor
 
 - **Kendiliğinden hiçbir oyunda çalışmaz.** Oyunu listeye sen eklersin.
-- **Riskli oyunda uyarır.** Yukarıdaki oyunlardan birini eklerken kuralı gösterir ve onay ister.
+- **Kuralı izin vermeyen oyunda çalışmaz.** CS2, osu! ve Riot oyunları listeye eklenemez.
+- **Belirsiz oyunda uyarır.** Yukarıdaki diğer oyunlardan birini eklerken kuralı gösterir ve onay ister.
+- **Kapalı başlar.** Her açılışta sen açana kadar tuşlarına dokunmaz.
 - **Listede olmayan programda klavyeyi dinlemez.** Kanca yalnızca listendeki bir oyun ya da EasyPeek'in kendi penceresi öndeyken kurulur.
 - **Oyuna dokunmaz.** Belleğini okumaz, dosyasını değiştirmez, içine kod sokmaz, sürücü kurmaz.
 - **Basmadığın tuşu göndermez.** Oyuna giden tuşlar her zaman basılı tuttuklarındır.

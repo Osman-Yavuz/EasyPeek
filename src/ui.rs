@@ -617,8 +617,7 @@ impl App {
             self.pending.clone().and_then(|e| rules::lookup(&e).map(|r| (e, r)))
         {
             let banned = rule.level == rules::Level::Forbidden;
-            let title =
-                if banned { "Bu oyunda yasak, eklenemez" } else { "Bu oyunda ban riski var" };
+            let title = if banned { "Bu oyun eklenemez" } else { "Bu oyunda ban riski var" };
             ui.label(RichText::new(format!("{title}: {exe}. {}", rule.text)).color(WARN));
             ui.horizontal(|ui| {
                 if ui.button(if banned { "Tamam" } else { "Ekleme" }).clicked() {
@@ -633,7 +632,7 @@ impl App {
         } else if self.config.games.iter().any(|g| rules::forbidden(g)) {
             ui.label(
                 RichText::new(
-                    "Listende snap tap'in yasak olduğu bir oyun var. EasyPeek o oyunda çalışmaz.",
+                    "Listende kuralları izin vermeyen bir oyun var. EasyPeek o oyunda çalışmaz.",
                 )
                 .color(WARN),
             );

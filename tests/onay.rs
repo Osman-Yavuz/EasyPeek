@@ -72,12 +72,17 @@ fn windows_of(pids: &[u32]) -> Vec<HWND> {
     all
 }
 
+/// Adı verilenlerden biriyle başlayan görünür denetim; "$" ile bitiyorsa tam eşleşmeli.
 fn child(window: HWND, names: &[&str]) -> Option<HWND> {
     let mut all: Vec<HWND> = vec![];
     unsafe { EnumChildWindows(window, Some(collect), &mut all as *mut _ as LPARAM) };
     all.into_iter().find(|h| {
         let t = text(*h).replace('&', "");
-        (unsafe { IsWindowVisible(*h) }) != 0 && names.iter().any(|n| t.starts_with(n))
+        (unsafe { IsWindowVisible(*h) }) != 0
+            && names.iter().any(|n| match n.strip_suffix('$') {
+                Some(whole) => t == whole,
+                None => t.starts_with(n),
+            })
     })
 }
 
@@ -393,9 +398,17 @@ fn dlls_next_to_the_program_are_ignored() {
 // ---- Kurulum programı ----
 
 const UNINSTALL: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{A6B0B1F2-6B0C-4C5B-9B52-6D1B1E7E5A41}_is1";
-const NEXT: [&str; 2] = ["Kur", "Install"];
-const FINISH: [&str; 2] = ["Son", "Finish"];
-const LAUNCH: [&str; 2] = ["EasyPeek uygulamasını", "Launch EasyPeek"];
+const NEXT: [&str; 2] = ["Kur$", "Install$"];
+const FINISH: [&str; 2] = ["Bitti$", "Finish$"];
+const CANCEL: [&str; 2] = ["İptal$", "Cancel$"];
+
+fn kill(pid: u32) {
+    unsafe {
+        let h = OpenProcess(PROCESS_TERMINATE, 0, pid);
+        TerminateProcess(h, 1);
+        CloseHandle(h);
+    }
+}
 
 struct Setup(Child);
 
@@ -499,21 +512,23 @@ impl Setup {
         click(w, &ACCEPT);
         click(self.page(&NEXT), &NEXT);
         let w = self.page(&FINISH);
-        // Program burada başlamasın; aşağıda ayrıca denenir.
-        click(w, &LAUNCH);
         click(w, &FINISH);
         assert_eq!(self.end(), 0);
+        // Son sayfadaki "çalıştır" kutusu işaretli gelir; açılan programı kapat.
+        let pid = wait("kurulan programın açılması", || {
+            let all = processes();
+            all.iter().find(|p| name(&p.szExeFile) == "EasyPeek.exe").map(|p| p.th32ProcessID)
+        });
+        wait("yeniden sorulmadan çalışması", || listens(pid).then_some(()));
+        kill(pid);
+        wait("programın kapanması", || (trace().processes == 0).then_some(()));
     }
 }
 
 impl Drop for Setup {
     fn drop(&mut self) {
         for pid in self.pids() {
-            unsafe {
-                let h = OpenProcess(PROCESS_TERMINATE, 0, pid);
-                TerminateProcess(h, 1);
-                CloseHandle(h);
-            }
+            kill(pid);
         }
         let _ = self.0.wait();
     }
@@ -550,7 +565,8 @@ fn the_installer_needs_consent_and_leaves_no_trace_without_it() {
     click(w, &RISK);
     click(w, &ACCEPT);
     let w = s.page(&NEXT);
-    click(w, &["İptal", "Cancel"]);
+    wait("iptal düğmesi", || child(w, &CANCEL));
+    click(w, &CANCEL);
     let ask = wait("iptal sorusu", || {
         windows_of(&s.pids()).into_iter().find(|h| child(*h, &["Evet", "Yes"]).is_some())
     });
