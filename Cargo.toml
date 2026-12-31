@@ -1,0 +1,37 @@
+[package]
+name = "easypeek"
+version = "0.1.0"
+edition = "2024"
+description = "Her klavye için snap tap (SOCD) aracı"
+authors = ["Yavuz Çetin"]
+repository = "https://github.com/Osman-Yavuz/EasyPeek"
+rust-version = "1.97"
+publish = false
+license = "MIT"
+
+[dependencies]
+eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts", "accesskit"] }
+serde = { version = "1", features = ["derive"] }
+toml = "1"
+tray-icon = { version = "0.29", default-features = false }
+
+[dependencies.windows-sys]
+version = "0.61"
+features = [
+  "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_System_LibraryLoader",
+  "Win32_System_Registry", "Win32_System_Threading",
+  "Win32_UI_Accessibility", "Win32_UI_Input", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+]
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true
+
+[features]
+# Yalnızca uçtan uca test için: başka programların ürettiği tuşları da gerçek say.
+accept-injected = []
+
+[build-dependencies]
+winresource = "0.1"
