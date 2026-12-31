@@ -1,0 +1,218 @@
+//! Küçük Windows yardımcıları.
+
+use crate::engine::{EXTENDED, Key};
+use std::ptr::{null, null_mut};
+use windows_sys::Win32::Foundation::*;
+use windows_sys::Win32::Security::*;
+use windows_sys::Win32::System::Registry::*;
+use windows_sys::Win32::System::Threading::*;
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetKeyNameTextW;
+use windows_sys::Win32::UI::Input::{RAWINPUTDEVICE, RIDEV_REMOVE, RegisterRawInputDevices};
+use windows_sys::Win32::UI::Shell::ShellExecuteW;
+use windows_sys::Win32::UI::WindowsAndMessaging::*;
+
+pub const TITLE: &str = "EasyPeek";
+const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+const RUN_NAME: &str = "EasyPeek";
+
+fn wide(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain([0]).collect()
+}
+
+pub struct Foreground {
+    pub exe: Option<String>,
+    pub own: bool,
+    pub needs_admin: bool,
+}
+
+pub fn foreground() -> Foreground {
+    unsafe {
+        let mut pid = 0;
+        GetWindowThreadProcessId(GetForegroundWindow(), &mut pid);
+        let own = pid == GetCurrentProcessId();
+        let needs_admin = pid != 0 && !own && !elevated(GetCurrentProcess()) && {
+            let p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            let r = !p.is_null() && elevated(p);
+            CloseHandle(p);
+            r
+        };
+        Foreground { exe: exe_name(pid), own, needs_admin }
+    }
+}
+
+/// Yükseltilmiş bir programın bilgisi normal yetkiyle okunamaz; bu da "evet" demektir.
+unsafe fn elevated(process: HANDLE) -> bool {
+    unsafe {
+        let mut token = null_mut();
+        if OpenProcessToken(process, TOKEN_QUERY, &mut token) == 0 {
+            return GetLastError() == ERROR_ACCESS_DENIED;
+        }
+        let mut e = TOKEN_ELEVATION { TokenIsElevated: 0 };
+        let mut n = 0;
+        let size = size_of::<TOKEN_ELEVATION>() as u32;
+        GetTokenInformation(token, TokenElevation, &mut e as *mut _ as _, size, &mut n);
+        CloseHandle(token);
+        e.TokenIsElevated != 0
+    }
+}
+
+fn exe_name(pid: u32) -> Option<String> {
+    if pid == 0 {
+        return None;
+    }
+    unsafe {
+        let p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if p.is_null() {
+            return None;
+        }
+        let mut buf = [0u16; 1024];
+        let mut len = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(p, 0, buf.as_mut_ptr(), &mut len);
+        CloseHandle(p);
+        let path = String::from_utf16_lossy(&buf[..len as usize]);
+        (ok != 0).then(|| path.rsplit('\\').next().unwrap_or(&path).to_string())
+    }
+}
+
+/// Görünür penceresi olan programlar, alfabetik.
+pub fn running_programs() -> Vec<String> {
+    unsafe extern "system" fn each(h: HWND, out: LPARAM) -> i32 {
+        unsafe {
+            if IsWindowVisible(h) != 0 && GetWindowTextLengthW(h) > 0 {
+                let mut pid = 0;
+                GetWindowThreadProcessId(h, &mut pid);
+                if pid != GetCurrentProcessId() {
+                    (*(out as *mut Vec<u32>)).push(pid);
+                }
+            }
+        }
+        1
+    }
+    let mut pids: Vec<u32> = vec![];
+    unsafe { EnumWindows(Some(each), &mut pids as *mut _ as LPARAM) };
+    pids.sort();
+    pids.dedup();
+    let mut names: Vec<String> = pids.into_iter().filter_map(exe_name).collect();
+    names.sort_by_key(|n| n.to_lowercase());
+    names.dedup();
+    names
+}
+
+/// Tuşun, kullanıcının klavye düzenindeki adı.
+pub fn key_name(key: Key) -> String {
+    match key {
+        0 => return "?".into(),
+        0x148 => return "Yukarı".into(),
+        0x150 => return "Aşağı".into(),
+        0x14B => return "Sol".into(),
+        0x14D => return "Sağ".into(),
+        _ => {}
+    }
+    let l = ((key & 0xFF) as i32) << 16 | if key & EXTENDED != 0 { 1 << 24 } else { 0 };
+    let mut buf = [0u16; 32];
+    let n = unsafe { GetKeyNameTextW(l, buf.as_mut_ptr(), buf.len() as i32) };
+    if n > 0 { String::from_utf16_lossy(&buf[..n as usize]) } else { format!("#{key:X}") }
+}
+
+/// winit klavyeyi raw input ile de dinler. Windows, bunu yapan bir programın kendi
+/// penceresi öndeyken aynı programın klavye kancasını çağırmaz; bu yüzden kaydı sil.
+pub fn drop_raw_keyboard() -> bool {
+    let keyboard = RAWINPUTDEVICE {
+        usUsagePage: 1,
+        usUsage: 6,
+        dwFlags: RIDEV_REMOVE,
+        hwndTarget: null_mut(),
+    };
+    unsafe { RegisterRawInputDevices(&keyboard, 1, size_of::<RAWINPUTDEVICE>() as u32) != 0 }
+}
+
+pub fn show_window() -> bool {
+    unsafe {
+        let h = FindWindowW(null(), wide(TITLE).as_ptr());
+        if h.is_null() {
+            return false;
+        }
+        ShowWindow(h, SW_SHOW);
+        ShowWindow(h, SW_RESTORE);
+        SetForegroundWindow(h);
+        true
+    }
+}
+
+fn show_signal() -> HANDLE {
+    unsafe { CreateEventW(null(), 0, 0, wide("EasyPeekGoster").as_ptr()) }
+}
+
+/// Çalışan kopyadan penceresini göstermesini ister. Pencereyi dışarıdan açmak
+/// winit'in görünürlük bilgisini bozardı.
+pub fn ask_running_copy_to_show() {
+    unsafe {
+        AllowSetForegroundWindow(ASFW_ANY);
+        SetEvent(show_signal());
+    }
+}
+
+pub fn on_show_request(f: impl Fn() + Send + 'static) {
+    std::thread::spawn(move || {
+        let signal = show_signal();
+        while unsafe { WaitForSingleObject(signal, INFINITE) } == WAIT_OBJECT_0 {
+            f();
+        }
+    });
+}
+
+/// Program zaten çalışıyorsa `false`.
+pub fn claim_single_instance() -> bool {
+    unsafe {
+        let m = CreateMutexW(null(), 0, wide("EasyPeekTekKopya").as_ptr());
+        !m.is_null() && GetLastError() != ERROR_ALREADY_EXISTS
+    }
+}
+
+pub fn restart_as_admin() -> bool {
+    let Ok(exe) = std::env::current_exe() else { return false };
+    unsafe {
+        let r = ShellExecuteW(
+            null_mut(),
+            wide("runas").as_ptr(),
+            wide(&exe.to_string_lossy()).as_ptr(),
+            wide("--devral").as_ptr(),
+            null(),
+            SW_SHOWNORMAL,
+        );
+        r as usize > 32
+    }
+}
+
+pub fn autostart() -> bool {
+    unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            wide(RUN_KEY).as_ptr(),
+            wide(RUN_NAME).as_ptr(),
+            RRF_RT_REG_SZ,
+            null_mut(),
+            null_mut(),
+            null_mut(),
+        ) == 0
+    }
+}
+
+pub fn set_autostart(on: bool) -> bool {
+    let (key, name) = (wide(RUN_KEY), wide(RUN_NAME));
+    unsafe {
+        if !on {
+            return RegDeleteKeyValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr()) == 0;
+        }
+        let Ok(exe) = std::env::current_exe() else { return false };
+        let v = wide(&format!("\"{}\" --gizli", exe.display()));
+        RegSetKeyValueW(
+            HKEY_CURRENT_USER,
+            key.as_ptr(),
+            name.as_ptr(),
+            REG_SZ,
+            v.as_ptr() as _,
+            (v.len() * 2) as u32,
+        ) == 0
+    }
+}
