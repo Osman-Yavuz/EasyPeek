@@ -6,7 +6,8 @@
 | --- | --- |
 | `src/engine.rs` | Karar verir. Windows'u bilmez, bu yüzden tamamı test edilebilir. |
 | `src/hook.rs` | Klavye kancası. Motorla birlikte kendi thread'inde yaşar. |
-| `src/config.rs` | Ayarlar ve hangi programda çalışılacağı. |
+| `src/config.rs` | Ayarlar, güvenli kayıt ve hangi programda çalışılacağı. |
+| `src/rules.rs` | Oyunların kuralları. Kaynaklar [ban rehberinde](ban-rehberi.md). |
 | `src/ui.rs` | Pencere ve bildirim alanı simgesi. |
 | `src/win.rs` | Küçük Windows yardımcıları. |
 
@@ -26,8 +27,26 @@ Diğerleri:
 
 - **Bırak, sonra bas.** İki olay tek `SendInput` çağrısında gider; Windows araya başka girdi sokmaz ([SendInput](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-sendinput)).
 - **Kanca tazelenir.** Windows 7'den beri zaman aşımına uğrayan kanca haber verilmeden silinebilir ([LowLevelKeyboardProc](https://learn.microsoft.com/windows/win32/winmsg/lowlevelkeyboardproc)). Her pencere değişiminde yenisi kurulur.
+- **Öndeki pencere ayrıca yoklanır.** Windows, işlemci doluyken pencere değişimini bazen hiç bildirmiyor; bu, geliştirme sırasında yük altında ölçülerek bulundu. Yarım saniyede bir öndeki pencere karşılaştırılır, aynıysa hiçbir şey yapılmaz.
 - **Raw input kaydı silinir.** winit klavyeyi raw input ile dinlediğinde, EasyPeek penceresi öndeyken kendi kancası çağrılmıyordu. Bu, geliştirme sırasında ölçülerek bulundu.
-- **Bilinmeyen programda kapalı.** Öndeki program okunamıyorsa EasyPeek duraklar.
+- **Kanca gerekmedikçe yok.** Yalnızca listedeki bir oyun ya da kendi penceremiz öndeyken kurulur. Öndeki program okunamıyorsa kurulmaz.
+- **Ayar kaydı yarıda kalmaz.** Yeni dosya önce yanına yazılır, sonra eskisinin yerine konur.
+- **Grafik gerekene kadar yüklenmez.** Gizli başlarken pencere hiç kurulmaz; ana thread yalnızca ileti bekler.
+- **Klavye thread'i yavaşlatılmaz.** Windows 11 penceresiz programları tasarruf moduna alabilir ([SetThreadInformation](https://learn.microsoft.com/windows/win32/api/processthreadsapi/nf-processthreadsapi-setthreadinformation)). Yalnızca bu thread bunun dışında tutulur.
+- **Yönetici yetkisi istenmez.** Manifestte `asInvoker` yazar.
+- **C çalışma zamanı içeride.** VC++ paketi kurulu olmayan bilgisayarda da açılır.
+
+## Ölçümler
+
+Tek bir bilgisayarda (Windows 11, AMD ekran kartı) ölçüldü, seninki farklı olabilir.
+
+| Ölçüm | Sonuç |
+| --- | --- |
+| Gizli başlangıçta bellek | 12 MB |
+| Pencere açıkken bellek | 85-140 MB, çoğu ekran kartı sürücüsünün |
+| Pencere bir kez açılıp kapatıldıktan sonra | 60-110 MB; sürücü belleği program kapanana kadar geri vermiyor |
+| Arka planda işlemci | %0 |
+| Tuş geçişi | ortanca 0,55-0,65 ms, %99'u 1,3 ms altında (500 deneme, test derlemesi) |
 
 ## Bilinen sınırlar
 

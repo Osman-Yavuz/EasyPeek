@@ -93,6 +93,10 @@ pub fn running_programs() -> Vec<String> {
     pids.sort();
     pids.dedup();
     let mut names: Vec<String> = pids.into_iter().filter_map(exe_name).collect();
+    // Windows'un kendi pencereleri oyun değildir.
+    const SHELL: [&str; 4] =
+        ["applicationframehost.exe", "explorer.exe", "systemsettings.exe", "textinputhost.exe"];
+    names.retain(|n| !SHELL.contains(&n.to_lowercase().as_str()));
     names.sort_by_key(|n| n.to_lowercase());
     names.dedup();
     names
@@ -126,16 +130,67 @@ pub fn drop_raw_keyboard() -> bool {
     unsafe { RegisterRawInputDevices(&keyboard, 1, size_of::<RAWINPUTDEVICE>() as u32) != 0 }
 }
 
+/// Kendi penceremizi öne getirir; pencere yoksa `false`. Başlığa göre aramak
+/// "EasyPeek" adlı bir klasör penceresini de bulurdu, bu yüzden süreç de eşleşmeli.
 pub fn show_window() -> bool {
     unsafe {
-        let h = FindWindowW(null(), wide(TITLE).as_ptr());
-        if h.is_null() {
-            return false;
+        let title = wide(TITLE);
+        let mut h = null_mut();
+        loop {
+            h = FindWindowExW(null_mut(), h, null(), title.as_ptr());
+            if h.is_null() {
+                return false;
+            }
+            let mut pid = 0;
+            GetWindowThreadProcessId(h, &mut pid);
+            if pid == GetCurrentProcessId() {
+                break;
+            }
         }
-        ShowWindow(h, SW_SHOW);
-        ShowWindow(h, SW_RESTORE);
+        if IsIconic(h) != 0 {
+            ShowWindow(h, SW_RESTORE);
+        }
         SetForegroundWindow(h);
         true
+    }
+}
+
+/// Pencere yokken ana thread'i sıfır işlemciyle bekletir; simge mesajlarını işler.
+/// `wake` çağrılınca döner.
+pub fn wait_for_wake() {
+    unsafe {
+        let mut msg: MSG = std::mem::zeroed();
+        while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
+            if msg.message == WM_APP && msg.hwnd.is_null() {
+                return;
+            }
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+    }
+}
+
+pub fn current_thread() -> u32 {
+    unsafe { GetCurrentThreadId() }
+}
+
+pub fn wake(thread: u32) {
+    unsafe { PostThreadMessageW(thread, WM_APP, 0, 0) };
+}
+
+/// Windows 11, görünür penceresi olmayan programları yavaş çekirdeklere alabilir.
+/// Klavye thread'i bunun dışında kalsın; programın geri kalanı kalabilir.
+pub fn keep_thread_fast() {
+    let state = THREAD_POWER_THROTTLING_STATE {
+        Version: THREAD_POWER_THROTTLING_CURRENT_VERSION,
+        ControlMask: THREAD_POWER_THROTTLING_EXECUTION_SPEED,
+        StateMask: 0,
+    };
+    unsafe {
+        let t = GetCurrentThread();
+        SetThreadPriority(t, THREAD_PRIORITY_HIGHEST);
+        let size = size_of::<THREAD_POWER_THROTTLING_STATE>() as u32;
+        SetThreadInformation(t, ThreadPowerThrottling, &state as *const _ as _, size);
     }
 }
 
@@ -143,8 +198,7 @@ fn show_signal() -> HANDLE {
     unsafe { CreateEventW(null(), 0, 0, wide("EasyPeekGoster").as_ptr()) }
 }
 
-/// Çalışan kopyadan penceresini göstermesini ister. Pencereyi dışarıdan açmak
-/// winit'in görünürlük bilgisini bozardı.
+/// Çalışan kopyadan penceresini göstermesini ister.
 pub fn ask_running_copy_to_show() {
     unsafe {
         AllowSetForegroundWindow(ASFW_ANY);
@@ -195,6 +249,13 @@ pub fn autostart() -> bool {
             null_mut(),
             null_mut(),
         ) == 0
+    }
+}
+
+/// Program taşındıysa başlangıç kaydını yeni yere çevirir.
+pub fn refresh_autostart() {
+    if autostart() {
+        set_autostart(true);
     }
 }
 

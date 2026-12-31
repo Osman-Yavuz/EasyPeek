@@ -6,5 +6,7 @@
 
 - Beş SOCD kuralı ve istediğin kadar tuş çifti
 - Tuşların canlı izi
-- Programa göre çalışma ya da duraklama (`cs2.exe` varsayılan olarak hariç)
+- Yalnızca listene eklediğin oyunlarda çalışma; başka programlarda klavye dinlenmez
+- Snap tap'i ya da makroları yasaklayan oyunlarda uyarı ve onay
+- `%APPDATA%\EasyPeek` altında kalıcı ayarlar, isteyene taşınabilir kullanım
 - Sağ altta çalışma, `Ctrl+Alt+F8` kısayolu, Windows açılışında başlatma

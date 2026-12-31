@@ -1,17 +1,14 @@
 //! Arayüz. Yalnızca gösterir ve ayar gönderir; tuş kararlarına karışmaz.
 
-use crate::config::{Config, Scope};
+use crate::config::Config;
 use crate::engine::{Key, Mode, Pair};
 use crate::hook::{Cmd, Event, Handle, PairState};
-use crate::{icon, win};
+use crate::{icon, rules, win};
 use eframe::egui::{self, *};
 use std::collections::VecDeque;
 use std::path::PathBuf;
-use std::sync::mpsc::{Receiver, channel};
-use std::sync::{
-    Arc,
-    atomic::{AtomicBool, Ordering},
-};
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tray_icon::menu::{Menu, MenuEvent, MenuItem};
 use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
@@ -29,6 +26,36 @@ const WARN: Color32 = Color32::from_rgb(0x9A, 0x3B, 0x12);
 
 const TRACE: Duration = Duration::from_secs(4);
 
+/// Ana thread'e gelen her şey tek kuyruktan geçer; pencere açık olsa da olmasa da.
+pub enum Msg {
+    Hook(Event),
+    Show,
+    Quit,
+}
+
+/// Pencere açıkken onu, kapalıyken bekleyen ana thread'i uyandırır.
+#[derive(Clone)]
+struct Inbox {
+    tx: Sender<Msg>,
+    window: Arc<Mutex<Option<Context>>>,
+    main: u32,
+}
+
+impl Inbox {
+    fn send(&self, m: Msg) {
+        let _ = self.tx.send(m);
+        match &*self.window.lock().unwrap() {
+            Some(ctx) => ctx.request_repaint(),
+            None => win::wake(self.main),
+        }
+    }
+    fn show(&self) {
+        if !win::show_window() {
+            self.send(Msg::Show);
+        }
+    }
+}
+
 pub struct Start {
     pub config: Config,
     pub path: PathBuf,
@@ -42,9 +69,10 @@ struct App {
     config: Config,
     path: PathBuf,
     handle: Handle,
-    events: Receiver<Event>,
-    quit: Arc<AtomicBool>,
-    start_hidden: bool,
+    inbox: Inbox,
+    rx: Receiver<Msg>,
+    show: bool,
+    quit: bool,
     tray: Option<TrayIcon>,
     /// Her çift için son saniyelerin durum değişimleri.
     trace: VecDeque<(Instant, Vec<PairState>)>,
@@ -55,6 +83,10 @@ struct App {
     needs_admin: Option<String>,
     autostart: bool,
     programs: Vec<String>,
+    /// Açık programların listesi görünüyor mu?
+    adding: bool,
+    /// Kuralı onay bekleyen oyun.
+    pending: Option<String>,
     notice: Option<String>,
 }
 
@@ -68,15 +100,41 @@ fn mode_text(mode: Mode, p: &Pair) -> String {
     }
 }
 
+/// Pencere kapalıyken grafik belleği de bırakılır: pencere her seferinde yeniden kurulur.
 pub fn run(s: Start) -> eframe::Result {
-    let viewport = ViewportBuilder::default()
-        .with_title(win::TITLE)
-        .with_inner_size([600.0, 740.0])
-        .with_min_inner_size([480.0, 420.0])
-        .with_active(!s.hidden)
-        .with_icon(IconData { rgba: icon::rgba(64, true), width: 64, height: 64 });
-    let options = eframe::NativeOptions { viewport, ..Default::default() };
-    eframe::run_native(win::TITLE, options, Box::new(|cc| Ok(Box::new(App::new(cc, s)))))
+    let mut app = App::new(s);
+    loop {
+        app.receive();
+        if app.quit {
+            return Ok(());
+        }
+        if !std::mem::take(&mut app.show) {
+            win::wait_for_wake();
+            continue;
+        }
+        let window = app.inbox.window.clone();
+        let viewport = ViewportBuilder::default()
+            .with_title(win::TITLE)
+            .with_inner_size([600.0, 770.0])
+            .with_min_inner_size([480.0, 420.0])
+            .with_icon(IconData { rgba: icon::rgba(64, true), width: 64, height: 64 });
+        let options =
+            eframe::NativeOptions { viewport, run_and_return: true, ..Default::default() };
+        let view = View(&mut app);
+        let result = eframe::run_native(
+            win::TITLE,
+            options,
+            Box::new(|cc| {
+                style(&cc.egui_ctx);
+                win::drop_raw_keyboard();
+                *view.0.inbox.window.lock().unwrap() = Some(cc.egui_ctx.clone());
+                Ok(Box::new(view))
+            }),
+        );
+        *window.lock().unwrap() = None;
+        result?;
+        app.window_closed();
+    }
 }
 
 fn tray_icon(on: bool) -> Icon {
@@ -127,50 +185,33 @@ fn style(ctx: &Context) {
 }
 
 impl App {
-    fn new(cc: &eframe::CreationContext<'_>, s: Start) -> Self {
-        style(&cc.egui_ctx);
-        win::drop_raw_keyboard();
+    fn new(s: Start) -> Self {
+        let (tx, rx) = channel();
+        let inbox = Inbox { tx, window: Arc::default(), main: win::current_thread() };
 
-        // Kanca olaylarını arayüze taşıyan aracı: kanca hiçbir zaman beklemez.
-        let (tx, events) = channel();
-        let ctx = cc.egui_ctx.clone();
-        let from_hook = s.events;
-        std::thread::spawn(move || {
-            for e in from_hook {
-                if tx.send(e).is_err() {
-                    break;
-                }
-                ctx.request_repaint();
-            }
-        });
+        // Kanca olaylarını taşıyan aracı: kanca hiçbir zaman beklemez.
+        let (to, from_hook) = (inbox.clone(), s.events);
+        std::thread::spawn(move || from_hook.into_iter().for_each(|e| to.send(Msg::Hook(e))));
+        let to = inbox.clone();
+        win::on_show_request(move || to.show());
 
-        let quit = Arc::new(AtomicBool::new(false));
         let menu = Menu::new();
         let show = MenuItem::new("Pencereyi göster", true, None);
         let toggle = MenuItem::new("Aç / kapat (Ctrl+Alt+F8)", true, None);
         let exit = MenuItem::new("Çık", true, None);
         let _ = menu.append_items(&[&show, &toggle, &exit]);
         let (show, toggle, exit) = (show.id().clone(), toggle.id().clone(), exit.id().clone());
-
-        let reveal = |ctx: &Context| {
-            win::show_window();
-            ctx.send_viewport_cmd(ViewportCommand::Visible(true));
-            ctx.request_repaint();
-        };
-        let ctx = cc.egui_ctx.clone();
-        win::on_show_request(move || reveal(&ctx));
-        let (ctx, handle, q) = (cc.egui_ctx.clone(), s.handle.clone(), quit.clone());
-        MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |e: MenuEvent| {
+        let (to, handle) = (inbox.clone(), s.handle.clone());
+        MenuEvent::set_event_handler(Some(Arc::new(move |e: MenuEvent| {
             if e.id == show {
-                reveal(&ctx);
+                to.show();
             } else if e.id == toggle {
                 handle.send(Cmd::Toggle);
             } else if e.id == exit {
-                q.store(true, Ordering::Relaxed);
-                ctx.request_repaint();
+                to.send(Msg::Quit);
             }
         })));
-        let ctx = cc.egui_ctx.clone();
+        let to = inbox.clone();
         TrayIconEvent::set_event_handler(Some(move |e| {
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
@@ -178,7 +219,7 @@ impl App {
                 ..
             } = e
             {
-                reveal(&ctx);
+                to.show();
             }
         }));
         let tray = TrayIconBuilder::new()
@@ -188,20 +229,23 @@ impl App {
             .with_icon(tray_icon(s.config.enabled))
             .build()
             .ok();
+        win::refresh_autostart();
 
         App {
             notice: s.error.map(|e| {
                 format!(
-                    "easypeek.toml okunamadı ({e}). Varsayılan ayarlar kullanılıyor; \
-                         bir ayarı değiştirirsen dosyanın üzerine yazılır."
+                    "Ayar dosyası okunamadı ({e}), varsayılan ayarlar yüklendi. \
+                     Eski dosya aynı klasörde easypeek.bozuk.toml adıyla duruyor."
                 )
             }),
+            // Simge kurulamadıysa gizli başlamak programı ulaşılmaz yapardı.
+            show: !s.hidden || tray.is_none(),
             config: s.config,
             path: s.path,
             handle: s.handle,
-            events,
-            quit,
-            start_hidden: s.hidden,
+            inbox,
+            rx,
+            quit: false,
             tray,
             trace: VecDeque::new(),
             capture: None,
@@ -210,14 +254,37 @@ impl App {
             needs_admin: None,
             autostart: win::autostart(),
             programs: vec![],
+            adding: false,
+            pending: None,
+        }
+    }
+
+    fn receive(&mut self) {
+        while let Ok(m) = self.rx.try_recv() {
+            match m {
+                Msg::Hook(e) => self.on_event(e),
+                Msg::Show => self.show = true,
+                Msg::Quit => self.quit = true,
+            }
+        }
+    }
+
+    fn window_closed(&mut self) {
+        self.trace.clear();
+        self.pending = None;
+        self.adding = false;
+        if self.capture.take().is_some() {
+            self.handle.send(Cmd::Capture(false));
+        }
+        if !self.config.close_to_tray || self.tray.is_none() {
+            self.quit = true;
         }
     }
 
     fn save(&mut self) {
         if let Err(e) = self.config.save(&self.path) {
-            self.notice = Some(format!(
-                "Ayarlar kaydedilemedi: {e} EasyPeek'i yazma iznin olan bir klasöre taşı."
-            ));
+            self.notice =
+                Some(format!("Ayarlar kaydedilemedi: {e} Dosya: {}", self.path.display()));
         }
     }
 
@@ -313,12 +380,14 @@ impl App {
             return "Tuşların olduğu gibi geçiyor. Ctrl+Alt+F8 ile her yerden açabilirsin.".into();
         }
         match &self.exe {
+            _ if self.own && self.config.games.is_empty() => {
+                "Burada dene. Oyunda çalışması için oyununu aşağıya ekle.".into()
+            }
             _ if self.own => {
-                "Aşağıdaki tuşlara basıp dene. Ctrl+Alt+F8 ile her yerden kapatabilirsin.".into()
+                "Listendeki oyunlarda çalışır. Ctrl+Alt+F8 ile her yerden kapatabilirsin.".into()
             }
             Some(e) if self.config.runs_in(Some(e)) => format!("{e} içinde çalışıyor."),
-            Some(e) => format!("{e} içinde duraklatıldı."),
-            None => "Öndeki program tanınmadığı için duraklatıldı.".into(),
+            _ => "Öndeki program listende değil, klavyen dinlenmiyor.".into(),
         }
     }
 
@@ -488,116 +557,115 @@ impl App {
         changed
     }
 
-    fn scope(&mut self, ui: &mut Ui) -> bool {
+    fn games(&mut self, ui: &mut Ui) -> bool {
         let mut changed = false;
-        ui.heading("Nerede çalışsın");
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 20.0;
-            for (s, t) in [
-                (Scope::EverywhereExcept, "Şunlar hariç her yerde"),
-                (Scope::OnlyIn, "Yalnızca şunlarda"),
-            ] {
-                changed |= ui.radio_value(&mut self.config.scope, s, t).changed();
-            }
-        });
-        let list = match self.config.scope {
-            Scope::EverywhereExcept => &mut self.config.except,
-            Scope::OnlyIn => &mut self.config.only,
-        };
+        ui.heading("Oyunlar");
+        let mut picked = None;
         ui.horizontal_wrapped(|ui| {
             let mut remove = None;
-            for (i, exe) in list.iter().enumerate() {
+            for (i, exe) in self.config.games.iter().enumerate() {
                 if ui.button(format!("{exe}  ×")).on_hover_text("Listeden çıkar").clicked() {
                     remove = Some(i);
                 }
             }
             if let Some(i) = remove {
-                list.remove(i);
+                self.config.games.remove(i);
                 changed = true;
             }
-            let programs = &mut self.programs;
-            let combo =
-                ComboBox::from_id_salt("program").selected_text("Program ekle").show_ui(ui, |ui| {
-                    for name in
-                        programs.iter().filter(|n| !list.iter().any(|e| e.eq_ignore_ascii_case(n)))
-                    {
-                        if ui.selectable_label(false, name).clicked() {
-                            list.push(name.clone());
-                            changed = true;
-                            break;
-                        }
-                    }
-                });
-            combo
-                .response
-                .widget_info(|| WidgetInfo::labeled(Role::ComboBox, true, "Program ekle"));
-            if combo.response.clicked() {
-                *programs = win::running_programs();
+            let text = if self.adding { "Vazgeç" } else { "Oyun ekle" };
+            if ui.button(text).clicked() {
+                self.adding = !self.adding;
+                self.programs = win::running_programs();
             }
         });
-        if self.config.scope == Scope::OnlyIn && self.config.only.is_empty() {
-            ui.label(
-                RichText::new(
-                    "Liste boş, EasyPeek hiçbir oyunda çalışmaz. Oyunu açıp buradan ekle.",
-                )
-                .color(WARN),
-            );
+        if self.adding {
+            ui.label("Açık programlar:");
+            ui.horizontal_wrapped(|ui| {
+                for name in self.programs.iter().filter(|n| !self.config.lists(n)) {
+                    if ui.button(name).clicked() {
+                        picked = Some(name.clone());
+                    }
+                }
+            });
         }
-        let on = Config { enabled: true, ..self.config.clone() };
-        if on.runs_in(Some("cs2.exe")) {
+        if let Some(exe) = picked {
+            self.adding = false;
+            if rules::lookup(&exe).is_some() {
+                self.pending = Some(exe);
+            } else {
+                self.config.games.push(exe);
+                changed = true;
+            }
+        }
+        if let Some((exe, rule)) =
+            self.pending.clone().and_then(|e| rules::lookup(&e).map(|r| (e, r)))
+        {
+            let risk = match rule.level {
+                rules::Level::Forbidden => "Bu oyunda yasak",
+                rules::Level::Risky => "Bu oyunda ban riski var",
+            };
+            ui.label(RichText::new(format!("{risk}: {exe}. {}", rule.text)).color(WARN));
+            ui.horizontal(|ui| {
+                if ui.button("Ekleme").clicked() {
+                    self.pending = None;
+                }
+                if ui.button("Riski alıyorum, ekle").clicked() {
+                    self.pending = None;
+                    self.config.games.push(exe);
+                    changed = true;
+                }
+            });
+        } else if self.config.games.is_empty() {
             ui.label(
-                RichText::new("CS2 resmi sunucularında bu özellik yasak, maçtan atılabilirsin.")
-                    .color(WARN),
+                RichText::new("Oyununu aç, sonra buradan ekle. Listede olmayan programlarda klavyen dinlenmez.")
+                    .color(MUTED),
+            );
+        } else if self.config.games.iter().any(|g| rules::lookup(g).is_some()) {
+            ui.label(RichText::new("Listende ban riski olan bir oyun var.").color(WARN));
+        } else {
+            ui.label(
+                RichText::new("Çevrimiçi oynuyorsan oyunun kurallarına bak; her oyun izin vermez.")
+                    .color(MUTED),
             );
         }
         changed
     }
 }
 
-impl eframe::App for App {
+/// Açık pencere. Durum `App` içinde kalır, pencere kapansa da kaybolmaz.
+struct View<'a>(&'a mut App);
+
+impl eframe::App for View<'_> {
     fn logic(&mut self, ctx: &Context, _: &mut eframe::Frame) {
-        while let Ok(e) = self.events.try_recv() {
-            self.on_event(e);
-        }
+        let app = &mut *self.0;
+        app.receive();
+        app.show = false;
         // Pencerenin solundan çıkan kayıtları at; en az biri başlangıç durumu olarak kalsın.
-        while self.trace.get(1).is_some_and(|(t, _)| t.elapsed() > TRACE) {
-            self.trace.pop_front();
+        while app.trace.get(1).is_some_and(|(t, _)| t.elapsed() > TRACE) {
+            app.trace.pop_front();
         }
-        // eframe ilk çizimden sonra pencereyi hep gösterir; aynı karenin sonunda gizle.
-        if std::mem::take(&mut self.start_hidden) {
-            ctx.send_viewport_cmd(ViewportCommand::Visible(false));
-        }
-        let quitting = self.quit.load(Ordering::Relaxed);
-        if quitting {
-            self.tray = None;
+        if app.quit {
             ctx.send_viewport_cmd(ViewportCommand::Close);
-        }
-        if ctx.input(|i| i.viewport().close_requested())
-            && !quitting
-            && self.config.close_to_tray
-            && self.tray.is_some()
-        {
-            ctx.send_viewport_cmd(ViewportCommand::CancelClose);
-            ctx.send_viewport_cmd(ViewportCommand::Visible(false));
         }
     }
 
     fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) {
+        let app = &mut *self.0;
         CentralPanel::default().frame(Frame::new().fill(CASE)).show(ui, |ui| {
             // Kenar boşluğu içeride: kaydırma çubuğu düğmelerin üstüne binmesin.
             let inner = Frame::new().inner_margin(Margin::symmetric(24, 18));
             ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
                 inner.show(ui, |ui| {
-                    self.header(ui);
-                    if let Some(n) = self.notice.clone() {
+                    app.header(ui);
+                    if let Some(n) = app.notice.clone() {
                         ui.horizontal_wrapped(|ui| {
                             ui.label(RichText::new(n).color(WARN));
                             if ui.button("Tamam").clicked() {
-                                self.notice = None;
+                                app.notice = None;
                             }
                         });
                     }
-                    if let Some(exe) = &self.needs_admin {
+                    if let Some(exe) = &app.needs_admin {
                         ui.horizontal_wrapped(|ui| {
                             ui.label(
                                 RichText::new(format!(
@@ -608,42 +676,42 @@ impl eframe::App for App {
                             if ui.button("Yönetici olarak yeniden aç").clicked()
                                 && win::restart_as_admin()
                             {
-                                self.quit.store(true, Ordering::Relaxed);
+                                app.quit = true;
                             }
                         });
                     }
                     ui.add_space(8.0);
-                    let mut changed = self.pairs(ui);
+                    let mut changed = app.pairs(ui);
                     ui.add_space(8.0);
-                    changed |= self.scope(ui);
+                    changed |= app.games(ui);
                     ui.add_space(8.0);
                     ui.heading("Program");
                     changed |= ui
                         .checkbox(
-                            &mut self.config.close_to_tray,
+                            &mut app.config.close_to_tray,
                             "Pencereyi kapatınca sağ altta çalışmaya devam et",
                         )
                         .changed();
-                    let mut auto = self.autostart;
+                    let mut auto = app.autostart;
                     if ui.checkbox(&mut auto, "Windows açılınca başlat").changed() {
                         if win::set_autostart(auto) {
-                            self.autostart = auto;
+                            app.autostart = auto;
                         } else {
-                            self.notice = Some("Windows başlangıç ayarı değiştirilemedi.".into());
+                            app.notice = Some("Windows başlangıç ayarı değiştirilemedi.".into());
                         }
                     }
                     if changed {
-                        self.save();
-                        self.handle.send(Cmd::Config(self.config.clone()));
+                        app.save();
+                        app.handle.send(Cmd::Config(app.config.clone()));
                     }
                 })
             });
         });
         // İz yalnızca pencere öndeyken ve ekranda hareket varken akar.
-        let moving = self.trace.back().is_some_and(|(t, s)| {
+        let moving = app.trace.back().is_some_and(|(t, s)| {
             t.elapsed() < TRACE || s.iter().any(|(held, _)| held.contains(&true))
         });
-        if self.own && moving {
+        if app.own && moving {
             ui.ctx().request_repaint_after(Duration::from_millis(16));
         }
     }

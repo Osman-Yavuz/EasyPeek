@@ -2,7 +2,7 @@
 //! Çalıştırma: cargo test --features accept-injected --test e2e
 #![cfg(feature = "accept-injected")]
 
-use easypeek::config::{Config, Scope};
+use easypeek::config::Config;
 use easypeek::engine::{Mode, Pair};
 use easypeek::hook::{self, Cmd};
 use std::time::{Duration, Instant};
@@ -46,8 +46,12 @@ fn expect(want: [bool; 2], what: &str) -> Duration {
 #[test]
 fn windows_sees_the_resolved_keys() {
     let mut c = Config {
-        scope: Scope::EverywhereExcept,
-        except: vec![],
+        // Hangi pencere önde olursa olsun etkin olsun.
+        games: easypeek::win::foreground()
+            .exe
+            .into_iter()
+            .chain(easypeek::win::running_programs())
+            .collect(),
         pairs: vec![Pair { a: A, b: B, mode: Mode::LastWins }],
         ..Config::default()
     };
@@ -80,6 +84,16 @@ fn windows_sees_the_resolved_keys() {
     press(A, false);
     press(B, false);
     expect([false, false], "kapalıyken temiz");
+
+    // Listede olmayan programda hiç karışmaz; oyun listeye dönünce yeniden çalışır.
+    h.send(Cmd::Config(Config { games: vec![], ..c.clone() }));
+    std::thread::sleep(Duration::from_millis(100));
+    press(A, true);
+    press(B, true);
+    expect([true, true], "listede değilken karışmaz");
+    press(A, false);
+    press(B, false);
+    expect([false, false], "listede değilken temiz");
 
     // Gecikme ve hızlı basışta takılma.
     c.pairs[0].mode = Mode::LastWins;

@@ -1,0 +1,45 @@
+# Ban riski ve oyunların kuralları
+
+**Hiçbir snap tap programı "ban yedirmez" diye söz veremez, EasyPeek de vermiyor.** Kararı oyunun yapımcısı verir ve kurallar haber verilmeden değişebilir. Bu sayfa 31 Aralık 2026'da bulunabilenleri özetler; hukuki güvence değildir.
+
+## Riski azaltmak için
+
+1. **Oyunun kuralını oku.** Aşağıdaki tabloda "yasak" yazıyorsa kullanma.
+2. **Cevap yoksa bunu izin sayma.** Oyunun destek ekibine sor, cevabı sakla.
+3. **Hesabın değerliyse dereceli maçta kullanma.** En güvenli yol tek kişilik oyunlar ve izin veren sunuculardır.
+4. **Turnuvada her zaman sor.** Turnuva kuralları oyunun kurallarından farklı olabilir.
+5. **Yasak olan bir oyuna girmeden önce EasyPeek'ten çık.** Sağ alttaki simgeye sağ tıkla, "Çık" de.
+
+## Oyunlar
+
+| Oyun | Durum | Kaynak |
+| --- | --- | --- |
+| Counter-Strike 2 | **Yasak.** Resmi sunucularda maçtan atılırsın. ESL Pro Tour'da da yasak. | [Valve, 19.08.2024](https://store.steampowered.com/news/app/730/view/6500469346429600836), [ESL kural kitabı](https://pro.eslgaming.com/tour/2026/07/esl-pro-tour-counter-strike-rulebook-2026-update-2-changelog/) ¹ |
+| osu! | **Yasak.** Fiziksel hareketin oyundaki karşılığıyla aynı olmadığı makro, tuş ataması ve donanımlar yasak. Snap tap'in adı geçmiyor. | [osu! kuralları](https://osu.ppy.sh/wiki/en/Rules) |
+| VALORANT | Normal ve dereceli maçlar için açıklama bulunamadı. Resmi VCT maçlarında snap tap serbest, makrolar yasak. | [VCT oyun kuralları, madde 6 ve 7](https://cdn.sanity.io/files/dsfx7636/news_live/df2d3c161a9878583b3ca7f9c4d95d122bcde8f0.pdf) |
+| Rainbow Six Siege | Makrolar yasak. Snap tap için resmi karar yok. | [Davranış kuralları](https://www.ubisoft.com/en-gb/game/rainbow-six/siege/news-updates/4h4MEtQwhxnOtNrH6KGMi2/rainbow-six-siege-code-of-conduct), [temel kurallar](https://www.ubisoft.com/en-us/game/rainbow-six/siege/news-updates/r8JQttOHXnT902HHbw7x3/player-protection-core-rules) |
+| Apex Legends | Girdiyi değiştiren donanımla avantaj sağlamak kalıcı ban sebebi. Snap tap'in adı geçmiyor. | [EA, 04.03.2026](https://www.ea.com/games/apex-legends/apex-legends/news/breach-anti-cheat-update) |
+| Overwatch 2 | Resmi karar yok. Bir oyuncunun aktardığı destek cevabına göre oyunu otomatikleştiren her şey yasak. | [Forum başlığı](https://us.forums.blizzard.com/en/overwatch/t/ow-hall-effect-keyboards/1019911) |
+| Fortnite | Yarışmalarda hareketleri otomatikleştirmek yasak. Snap tap'in adı geçmiyor. | [Yarışma kuralları](https://www.fortnite.com/competitive/rules-guidelines/rules-library/fortnite-competitive-master-rules?region=EU) ¹ |
+| PUBG | İzin verilmeyen program ve donanımlar yasak. | [Davranış kuralları](https://pubg.com/en/clause/rules_of_conduct) |
+| THE FINALS | Arka plandaki makro programları şüpheli sayılabilir. | [Ban politikası](https://id.embark.games/the-finals/support/faq/200-ban-enforcement-policy) |
+| Marvel Rivals | Fare makrolarına ceza veriliyor. Klavye için açıklama yok. | [Özet](https://cixgaming.com/articles/games-that-ban-snap-tap/) ¹ |
+| Call of Duty | Girdiyi değiştiren onaysız cihazlar yasak. | [Özet](https://cixgaming.com/articles/games-that-ban-snap-tap/) ¹ |
+
+¹ İlgili madde resmi sayfadan okunamadı; [bu derlemeye](https://cixgaming.com/articles/games-that-ban-snap-tap/) dayanıyor. (CS2 satırında yalnızca ESL kısmı.)
+
+FACEIT'in güncel kural sayfası açılamadı. Eski haberler birbiriyle çelişiyor, orada oynuyorsan önce sor.
+
+BattlEye, makro araçları gibi programlar yüzünden oyuncuyu [atabileceğini, ama bunun ban olmadığını](https://www.battleye.com/support/faq/) söylüyor. Yine de oyunun yapımcısı ayrıca ceza verebilir.
+
+## EasyPeek ne yapıyor
+
+- **Kendiliğinden hiçbir oyunda çalışmaz.** Oyunu listeye sen eklersin.
+- **Riskli oyunda uyarır.** Yukarıdaki oyunlardan birini eklerken kuralı gösterir ve onay ister.
+- **Listede olmayan programda klavyeyi dinlemez.** Kanca yalnızca listendeki bir oyun ya da EasyPeek'in kendi penceresi öndeyken kurulur.
+- **Oyuna dokunmaz.** Belleğini okumaz, dosyasını değiştirmez, içine kod sokmaz, sürücü kurmaz.
+- **Basmadığın tuşu göndermez.** Oyuna giden tuşlar her zaman basılı tuttuklarındır.
+
+## EasyPeek ne yapmıyor
+
+Tespitten kaçmaya çalışmaz. Adını değiştirmez, gönderdiği tuşların "yazılımla üretildi" işaretini silmez, insan gibi görünmek için rastgele gecikme eklemez. Bunlar bir aracı hile yazılımına çevirir ve kullananı daha büyük riske sokar. Böyle istekler kabul edilmez.

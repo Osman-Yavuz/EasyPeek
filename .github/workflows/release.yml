@@ -17,14 +17,16 @@ jobs:
         shell: bash
         run: test "v$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')" = "$GITHUB_REF_NAME"
       - run: cargo test --locked
-      - run: cargo build --release --locked
-        env:
-          RUSTFLAGS: --remap-path-prefix=${{ github.workspace }}=.
+      # RUSTFLAGS değişkeni .cargo/config.toml'u geçersiz kılardı; --config ona ekler.
+      - shell: bash
+        run: |
+          cargo build --release --locked \
+            --config "build.rustflags=['--remap-path-prefix=${GITHUB_WORKSPACE//\\//}=.','--remap-path-prefix=$GITHUB_WORKSPACE=.']"
       - name: Paketle
         shell: pwsh
         run: |
           New-Item -ItemType Directory paket | Out-Null
-          Copy-Item target/release/easypeek.exe paket/EasyPeek.exe
+          Copy-Item target/release/EasyPeek.exe paket/EasyPeek.exe
           Copy-Item LICENSE, THIRD-PARTY-LICENSES.md, README.md paket
           Compress-Archive paket/* EasyPeek-windows-x64.zip
           Get-FileHash EasyPeek-windows-x64.zip, paket/EasyPeek.exe |

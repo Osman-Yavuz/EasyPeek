@@ -19,6 +19,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 const TAG: usize = 0x455A_504B;
 const ESC: Key = 0x01;
 const HOTKEY_VK: u32 = VK_F8 as u32;
+const FOREGROUND_CHECK_MS: u32 = 500;
 
 pub enum Cmd {
     Config(Config),
@@ -66,8 +67,11 @@ struct State {
     rx: Receiver<Cmd>,
     tx: Sender<Event>,
     hook: HHOOK,
+    /// Durumu en son hangi öndeki pencereye göre ayarladık.
+    window: HWND,
     exe: Option<String>,
     own: bool,
+    active: bool,
     capturing: bool,
     /// Atama sırasında yakalanan tuş bırakılana kadar yutulur.
     swallow: Option<Key>,
@@ -97,7 +101,7 @@ fn run(config: Config, rx: Receiver<Cmd>, tx: Sender<Event>, ready: Sender<u32>)
         let mut msg: MSG = std::mem::zeroed();
         // Mesaj kuyruğunu oluştur; yoksa ilk PostThreadMessage kaybolur.
         PeekMessageW(&mut msg, null_mut(), WM_USER, WM_USER, PM_NOREMOVE);
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+        win::keep_thread_fast();
 
         let engine = Engine::new(&config.pairs);
         STATE.with(|s| {
@@ -107,16 +111,15 @@ fn run(config: Config, rx: Receiver<Cmd>, tx: Sender<Event>, ready: Sender<u32>)
                 rx,
                 tx: tx.clone(),
                 hook: null_mut(),
+                window: null_mut(),
                 exe: None,
                 own: false,
+                active: false,
                 capturing: false,
                 swallow: None,
                 blocked_reported: false,
             })
         });
-        if !install_hook() {
-            let _ = tx.send(Event::HookFailed);
-        }
         if RegisterHotKey(null_mut(), 1, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, HOTKEY_VK) == 0 {
             let _ = tx.send(Event::HotkeyTaken);
         }
@@ -124,12 +127,14 @@ fn run(config: Config, rx: Receiver<Cmd>, tx: Sender<Event>, ready: Sender<u32>)
             SetWinEventHook(ev, ev, null_mut(), Some(on_window_event), 0, 0, WINEVENT_OUTOFCONTEXT);
         }
         refresh_foreground();
+        SetTimer(null_mut(), 0, FOREGROUND_CHECK_MS, None);
         let _ = ready.send(GetCurrentThreadId());
 
         while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
             match msg.message {
                 WM_APP => drain_commands(),
                 WM_HOTKEY => toggle(),
+                WM_TIMER => check_foreground(),
                 _ => {
                     DispatchMessageW(&msg);
                 }
@@ -138,19 +143,29 @@ fn run(config: Config, rx: Receiver<Cmd>, tx: Sender<Event>, ready: Sender<u32>)
     }
 }
 
-/// Yeni kancayı kurar, sonra eskisini kaldırır. Windows zaman aşımına uğrayan bir
-/// kancayı haber vermeden silebildiği için her pencere değişiminde tazelenir.
-fn install_hook() -> bool {
-    let new =
-        unsafe { SetWindowsHookExW(WH_KEYBOARD_LL, Some(on_key), GetModuleHandleW(null()), 0) };
-    if new.is_null() {
-        return false;
+/// Klavye yalnızca gerektiğinde dinlenir: listedeki bir oyun ya da kendi penceremiz
+/// öndeyken. Aksi hâlde kanca tamamen kaldırılır.
+///
+/// `renew`: Windows zaman aşımına uğrayan bir kancayı haber vermeden silebildiği için
+/// pencere değişiminde yenisi kurulur, sonra eskisi kaldırılır. Tuşların durumu bundan
+/// sonra okunmalı; yoksa arada bırakılan bir tuş gözden kaçar.
+fn sync_hook(renew: bool) {
+    let Some((wanted, old)) = with(|s| (s.own || s.should_run(), s.hook)) else { return };
+    let mut new = old;
+    if !wanted {
+        new = null_mut();
+    } else if renew || old.is_null() {
+        new =
+            unsafe { SetWindowsHookExW(WH_KEYBOARD_LL, Some(on_key), GetModuleHandleW(null()), 0) };
+        if new.is_null() {
+            with(|s| s.tx.send(Event::HookFailed));
+            return;
+        }
     }
-    let old = with(|s| std::mem::replace(&mut s.hook, new)).unwrap_or(null_mut());
-    if !old.is_null() {
+    with(|s| s.hook = new);
+    if !old.is_null() && old != new {
         unsafe { UnhookWindowsHookEx(old) };
     }
-    true
 }
 
 fn drain_commands() {
@@ -162,8 +177,9 @@ fn drain_commands() {
                         s.engine = Engine::new(&c.pairs);
                     }
                     s.config = c;
-                    s.apply();
                 });
+                sync_hook(false);
+                with(State::apply);
             }
             Cmd::Toggle => toggle(),
             Cmd::Capture(on) => {
@@ -174,18 +190,27 @@ fn drain_commands() {
 }
 
 fn toggle() {
+    with(|s| s.config.enabled = !s.config.enabled);
+    sync_hook(false);
     with(|s| {
-        s.config.enabled = !s.config.enabled;
         s.apply();
         let _ = s.tx.send(Event::Enabled(s.config.enabled));
     });
 }
 
 impl State {
+    /// Kendi penceremizde her zaman çalışsın ki kullanıcı deneyebilsin.
+    fn should_run(&self) -> bool {
+        if self.own { self.config.enabled } else { self.config.runs_in(self.exe.as_deref()) }
+    }
+
     fn apply(&mut self) {
-        // Kendi penceremizde her zaman çalışsın ki kullanıcı deneyebilsin.
-        let active =
-            if self.own { self.config.enabled } else { self.config.runs_in(self.exe.as_deref()) };
+        let active = self.should_run();
+        if active && !self.active {
+            // Dinlemediğimiz sürede olanları bilmiyoruz.
+            self.engine.resync(is_down);
+        }
+        self.active = active;
         self.engine.set_active(active);
     }
 
@@ -197,13 +222,27 @@ impl State {
     }
 }
 
+/// Windows öne gelme olayını yük altında bazen hiç göndermiyor (ölçüldü). Bu yüzden
+/// olaylara ek olarak ara sıra bakılır; pencere aynıysa hiçbir şey yapılmaz.
+fn check_foreground() {
+    let now = unsafe { GetForegroundWindow() };
+    if with(|s| s.window != now).unwrap_or(false) {
+        refresh_foreground();
+    }
+}
+
 fn refresh_foreground() {
+    let window = unsafe { GetForegroundWindow() };
     let fg = win::foreground();
     with(|s| {
-        s.engine.resync(is_down);
+        s.window = window;
         s.exe = fg.exe.clone();
         s.own = fg.own;
         s.blocked_reported = false;
+    });
+    sync_hook(true);
+    with(|s| {
+        s.engine.resync(is_down);
         s.apply();
         let _ =
             s.tx.send(Event::Foreground { exe: fg.exe, own: fg.own, needs_admin: fg.needs_admin });
@@ -221,9 +260,6 @@ unsafe extern "system" fn on_window_event(
     _: u32,
 ) {
     refresh_foreground();
-    if !install_hook() {
-        with(|s| s.tx.send(Event::HookFailed));
-    }
 }
 
 fn is_down(key: Key) -> bool {
