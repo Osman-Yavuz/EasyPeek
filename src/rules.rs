@@ -3,10 +3,10 @@
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Level {
-    /// Snap tap'i ya da tam olarak yaptığı işi yasaklıyor.
+    /// Yapımcının yazılı kuralı bu işi yasaklıyor. EasyPeek burada hiç çalışmaz.
     Forbidden,
-    /// Makro veya girdi otomasyonunu yasaklıyor, snap tap'in adını anmıyor.
-    Risky,
+    /// Makro ya da girdi değiştirme yasak, ama bu özellik için açık bir cevap yok.
+    Unclear,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -21,7 +21,7 @@ const fn rule(prefix: &'static str, level: Level, text: &'static str) -> Rule {
     Rule { prefix, level, text }
 }
 
-use Level::{Forbidden, Risky};
+use Level::{Forbidden, Unclear};
 pub const RULES: &[Rule] = &[
     rule(
         "cs2.",
@@ -34,35 +34,57 @@ pub const RULES: &[Rule] = &[
         "Kurallar, parmağının yaptığından farklı girdi gönderilmesini yasaklıyor. Hesabın kapanabilir.",
     ),
     rule(
+        "valorant",
+        Forbidden,
+        "Riot kullanım koşulları, izin vermediği betik ve otomasyon programlarını yasaklıyor.",
+    ),
+    rule(
+        "league of legends",
+        Forbidden,
+        "Riot kullanım koşulları, izin vermediği betik ve otomasyon programlarını yasaklıyor.",
+    ),
+    rule(
+        "2xko",
+        Forbidden,
+        "Riot kullanım koşulları, izin vermediği betik ve otomasyon programlarını yasaklıyor.",
+    ),
+    rule(
         "rainbowsix",
-        Risky,
+        Unclear,
         "Ubisoft makroları yasaklıyor, snap tap için ise resmi bir karar açıklamadı.",
     ),
-    rule("r5apex", Risky, "EA, girdiyi değiştirerek avantaj sağlamayı hile sayıyor."),
+    rule("r5apex", Unclear, "EA, girdiyi değiştirerek avantaj sağlamayı hile sayıyor."),
     rule(
         "fortniteclient",
-        Risky,
+        Unclear,
         "Epic, yarışmalarda oyun içi hareketleri otomatikleştirmeyi yasaklıyor.",
     ),
-    rule("marvel-win64", Risky, "NetEase makrolara kalıcı bana varan ceza veriyor."),
+    rule("marvel-win64", Unclear, "NetEase makrolara kalıcı bana varan ceza veriyor."),
     rule(
         "tslgame",
-        Risky,
+        Unclear,
         "KRAFTON, izin vermediği program ve donanımların kullanımını yasaklıyor.",
     ),
-    rule("cod.", Risky, "Activision, girdiyi değiştiren onaysız araçlara kalıcı ban verebiliyor."),
+    rule(
+        "cod.",
+        Unclear,
+        "Activision, girdiyi değiştiren onaysız araçlara kalıcı ban verebiliyor.",
+    ),
     rule(
         "discovery",
-        Risky,
+        Unclear,
         "Embark, arka planda çalışan makro programlarının şüpheli görünebileceğini söylüyor.",
     ),
     rule(
-        "valorant",
-        Risky,
-        "Riot normal maçlar için bir şey açıklamadı. İzin yalnızca resmi VCT maçlarında var, makrolar orada da yasak.",
+        "overwatch",
+        Unclear,
+        "Blizzard resmi bir karar açıklamadı. Oyunu otomatikleştirmek yasak.",
     ),
-    rule("overwatch", Risky, "Blizzard resmi bir karar açıklamadı. Oyunu otomatikleştirmek yasak."),
 ];
+
+pub fn forbidden(exe: &str) -> bool {
+    lookup(exe).is_some_and(|r| r.level == Forbidden)
+}
 
 pub fn lookup(exe: &str) -> Option<&'static Rule> {
     let exe = exe.to_lowercase();
@@ -76,13 +98,15 @@ mod tests {
     #[test]
     fn finds_every_executable_of_a_game() {
         assert_eq!(lookup("CS2.exe").map(|r| r.level), Some(Forbidden));
-        for exe in [
-            "r5apex.exe",
-            "r5apex_dx12.exe",
-            "RainbowSix_Vulkan.exe",
-            "VALORANT-Win64-Shipping.exe",
-        ] {
-            assert_eq!(lookup(exe).map(|r| r.level), Some(Risky), "{exe}");
+        for exe in ["r5apex.exe", "r5apex_dx12.exe", "RainbowSix_Vulkan.exe", "TslGame.exe"] {
+            assert_eq!(lookup(exe).map(|r| r.level), Some(Unclear), "{exe}");
+        }
+    }
+
+    #[test]
+    fn riot_games_are_forbidden() {
+        for exe in ["VALORANT-Win64-Shipping.exe", "valorant.exe", "League of Legends.exe"] {
+            assert!(forbidden(exe), "{exe}");
         }
     }
 

@@ -3,20 +3,70 @@
 use crate::engine::{EXTENDED, Key};
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::Foundation::*;
+use windows_sys::Win32::Security::Cryptography::{BCRYPT_SHA256_ALG_HANDLE, BCryptHash};
 use windows_sys::Win32::Security::*;
+use windows_sys::Win32::System::LibraryLoader::*;
 use windows_sys::Win32::System::Registry::*;
+use windows_sys::Win32::System::SystemInformation::GetSystemTime;
 use windows_sys::Win32::System::Threading::*;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetKeyNameTextW;
 use windows_sys::Win32::UI::Input::{RAWINPUTDEVICE, RIDEV_REMOVE, RegisterRawInputDevices};
-use windows_sys::Win32::UI::Shell::ShellExecuteW;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 pub const TITLE: &str = "EasyPeek";
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const RUN_NAME: &str = "EasyPeek";
 
-fn wide(s: &str) -> Vec<u16> {
+pub fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
+}
+
+/// Programın kendi klasörü ve çalışma klasörü DLL aramasından çıkar. Program
+/// "İndirilenler" gibi herkesin yazabildiği bir yerden açılabilir.
+pub fn harden_dll_search() -> bool {
+    unsafe { SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32) != 0 }
+}
+
+/// Kullanıcı "Yönetici olarak çalıştır" dedi mi? O durumda ayarlar yazılmaz: normal
+/// yetkiyle değiştirilebilen bir klasöre yönetici yetkisiyle yazmak, başka bir
+/// programın bizi kandırıp korunan bir dosyayı ezdirmesine yol açabilir.
+pub fn run_as_admin() -> bool {
+    unsafe {
+        let mut token = null_mut();
+        if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) == 0 {
+            return true;
+        }
+        let mut kind: TOKEN_ELEVATION_TYPE = 0;
+        let mut n = 0;
+        let ok =
+            GetTokenInformation(token, TokenElevationType, &mut kind as *mut _ as _, 4, &mut n);
+        CloseHandle(token);
+        ok == 0 || kind == TokenElevationTypeFull
+    }
+}
+
+/// Küçük harfli SHA-256. Windows'un kendi şifreleme kütüphanesi hesaplar.
+pub fn sha256(data: &[u8]) -> String {
+    let mut out = [0u8; 32];
+    let (len, size) = (data.len() as u32, out.len() as u32);
+    let status = unsafe {
+        BCryptHash(BCRYPT_SHA256_ALG_HANDLE, null(), 0, data.as_ptr(), len, out.as_mut_ptr(), size)
+    };
+    assert_eq!(status, 0, "SHA-256 hesaplanamadı");
+    out.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Örnek: 2027-01-01T09:30:00Z
+pub fn utc_now() -> String {
+    let mut t: SYSTEMTIME = unsafe { std::mem::zeroed() };
+    unsafe { GetSystemTime(&mut t) };
+    let (y, mo, d) = (t.wYear, t.wMonth, t.wDay);
+    format!("{y:04}-{mo:02}-{d:02}T{:02}:{:02}:{:02}Z", t.wHour, t.wMinute, t.wSecond)
+}
+
+pub fn message(text: &str) {
+    let style = MB_OK | MB_ICONWARNING | MB_SETFOREGROUND;
+    unsafe { MessageBoxW(null_mut(), wide(text).as_ptr(), wide(TITLE).as_ptr(), style) };
 }
 
 pub struct Foreground {
@@ -220,21 +270,6 @@ pub fn claim_single_instance() -> bool {
     unsafe {
         let m = CreateMutexW(null(), 0, wide("EasyPeekTekKopya").as_ptr());
         !m.is_null() && GetLastError() != ERROR_ALREADY_EXISTS
-    }
-}
-
-pub fn restart_as_admin() -> bool {
-    let Ok(exe) = std::env::current_exe() else { return false };
-    unsafe {
-        let r = ShellExecuteW(
-            null_mut(),
-            wide("runas").as_ptr(),
-            wide(&exe.to_string_lossy()).as_ptr(),
-            wide("--devral").as_ptr(),
-            null(),
-            SW_SHOWNORMAL,
-        );
-        r as usize > 32
     }
 }
 

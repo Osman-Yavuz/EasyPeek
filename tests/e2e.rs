@@ -46,6 +46,7 @@ fn expect(want: [bool; 2], what: &str) -> Duration {
 #[test]
 fn windows_sees_the_resolved_keys() {
     let mut c = Config {
+        enabled: true,
         // Hangi pencere önde olursa olsun etkin olsun.
         games: easypeek::win::foreground()
             .exe

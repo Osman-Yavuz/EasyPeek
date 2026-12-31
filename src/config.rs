@@ -1,16 +1,21 @@
 //! Ayarlar: nerede çalışılacağı, hangi tuşlar ve dosyaya güvenli kayıt.
 
 use crate::engine::{Key, Mode, Pair};
+use crate::rules;
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::io::{ErrorKind, Write};
+use std::io::{ErrorKind, Read, Write};
+use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
+use windows_sys::Win32::Storage::FileSystem::FILE_FLAG_OPEN_REPARSE_POINT;
 
 pub const FILE: &str = "easypeek.toml";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
+    /// Dosyaya yazılmaz: program her açılışta kapalı başlar, kullanıcı kendisi açar.
+    #[serde(skip)]
     pub enabled: bool,
     pub close_to_tray: bool,
     /// Yalnızca bu programlarda çalışır. Boşsa hiçbir yerde çalışmaz.
@@ -21,7 +26,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Config {
-            enabled: true,
+            enabled: false,
             close_to_tray: true,
             games: vec![],
             pairs: vec![
@@ -47,9 +52,10 @@ impl Config {
         self.games.iter().any(|g| g.eq_ignore_ascii_case(exe))
     }
 
-    /// Program okunamıyorsa riske girme: kapalı kal.
+    /// Program okunamıyorsa riske girme: kapalı kal. Kuralı yasaklayan oyunda,
+    /// ayar dosyasına elle yazılmış olsa bile çalışma.
     pub fn runs_in(&self, exe: Option<&str>) -> bool {
-        self.enabled && exe.is_some_and(|e| self.lists(e))
+        self.enabled && exe.is_some_and(|e| self.lists(e) && !rules::forbidden(e))
     }
 
     /// Tuş başka bir yerde kullanılıyorsa atama yapılmaz.
@@ -75,9 +81,9 @@ impl Config {
         Ok(c)
     }
 
-    /// Dosya bozuksa silinmez; `.bozuk` adıyla saklanır ve nedeni döner.
+    /// Dosya bozuksa varsayılan ayarlar ve bozukluğun nedeni döner.
     pub fn load(path: &Path) -> (Config, Option<String>) {
-        let error = match fs::read_to_string(path) {
+        let error = match read_small(path) {
             Ok(text) => match Self::parse(&text) {
                 Ok(c) => return (c, None),
                 Err(e) => e,
@@ -85,26 +91,51 @@ impl Config {
             Err(e) if e.kind() == ErrorKind::NotFound => return (Self::default(), None),
             Err(e) => e.to_string(),
         };
-        let _ = fs::copy(path, path.with_extension("bozuk.toml"));
         (Self::default(), Some(error))
     }
 
-    /// Önce yanına yazar, diske işler, sonra yerine koyar: yarıda kesilirse eski dosya kalır.
     pub fn save(&self, path: &Path) -> Result<(), String> {
-        let write = || -> std::io::Result<()> {
-            if let Some(dir) = path.parent() {
-                fs::create_dir_all(dir)?;
-            }
-            let text = toml::to_string_pretty(self).map_err(std::io::Error::other)?;
-            let next = path.with_extension("yeni.toml");
-            let mut f = fs::File::create(&next)?;
-            f.write_all(text.as_bytes())?;
-            f.sync_all()?;
-            drop(f);
-            fs::rename(next, path)
-        };
-        write().map_err(|e| e.to_string())
+        let text = toml::to_string_pretty(self).map_err(|e| e.to_string())?;
+        write_safely(path, &text).map_err(|e| e.to_string())
     }
+}
+
+/// Okunamayan ayar dosyasını silmez, `.bozuk` adıyla kenara koyar.
+pub fn set_aside(path: &Path) {
+    let _ = fs::rename(path, path.with_extension("bozuk.toml"));
+}
+
+/// Ayar dosyaları birkaç yüz bayttır; dev bir dosya belleği doldurmasın.
+pub fn read_small(path: &Path) -> std::io::Result<String> {
+    const LIMIT: u64 = 64 * 1024;
+    let mut text = String::new();
+    if fs::File::open(path)?.take(LIMIT + 1).read_to_string(&mut text)? as u64 > LIMIT {
+        return Err(std::io::Error::other("dosya çok büyük"));
+    }
+    Ok(text)
+}
+
+/// Önce yanına yazar, diske işler, sonra yerine koyar: yarıda kesilirse eski dosya kalır.
+/// Geçici dosya hep yeni oluşturulur ve bağlantı izlenmez; önceden konmuş bir sembolik
+/// bağlantı yazıyı başka bir dosyaya yönlendiremez.
+pub fn write_safely(path: &Path, text: &str) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir)?;
+    }
+    let next = path.with_extension("yeni.toml");
+    match fs::remove_file(&next) {
+        Err(e) if e.kind() != ErrorKind::NotFound => return Err(e),
+        _ => {}
+    }
+    let mut f = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
+        .open(&next)?;
+    f.write_all(text.as_bytes())?;
+    f.sync_all()?;
+    drop(f);
+    fs::rename(next, path)
 }
 
 #[cfg(test)]
@@ -120,7 +151,7 @@ mod tests {
 
     #[test]
     fn runs_only_in_listed_games() {
-        let c = Config { games: vec!["game.exe".into()], ..Config::default() };
+        let c = Config { enabled: true, games: vec!["game.exe".into()], ..Config::default() };
         assert!(c.runs_in(Some("Game.exe")));
         assert!(!c.runs_in(Some("notepad.exe")));
         assert!(!c.runs_in(None));
@@ -149,23 +180,60 @@ mod tests {
         let mut c = Config { games: vec!["game.exe".into()], ..Config::default() };
         c.pairs[1].mode = Mode::Neutral;
         c.save(&path).unwrap();
-        c.enabled = false;
+        c.close_to_tray = false;
         c.save(&path).unwrap();
         assert_eq!(Config::load(&path), (c, None));
         assert_eq!(fs::read_dir(path.parent().unwrap()).unwrap().count(), 1, "geçici dosya kaldı");
     }
 
     #[test]
+    fn a_forbidden_game_never_runs_even_if_written_by_hand() {
+        let c = Config::parse("games = [\"cs2.exe\", \"osu!.exe\", \"game.exe\"]").unwrap();
+        let c = Config { enabled: true, ..c };
+        assert!(!c.runs_in(Some("CS2.exe")));
+        assert!(!c.runs_in(Some("osu!.exe")));
+        assert!(c.runs_in(Some("game.exe")));
+    }
+
+    #[test]
+    fn it_always_starts_switched_off() {
+        let path = folder("kapali").join(FILE);
+        Config { enabled: true, ..Config::default() }.save(&path).unwrap();
+        assert!(!Config::load(&path).0.enabled);
+        fs::write(&path, "enabled = true").unwrap();
+        assert!(!Config::load(&path).0.enabled);
+    }
+
+    #[test]
+    fn a_planted_link_cannot_redirect_the_write() {
+        let dir = folder("baglanti");
+        let victim = dir.join("kurban.txt");
+        fs::write(&victim, "dokunma").unwrap();
+        // Sabit bağlantı yönetici yetkisi istemez; sembolik bağlantıyla aynı tuzak.
+        for name in ["easypeek.yeni.toml", FILE] {
+            let _ = fs::remove_file(dir.join(name));
+            fs::hard_link(&victim, dir.join(name)).unwrap();
+        }
+        Config::default().save(&dir.join(FILE)).unwrap();
+        assert_eq!(fs::read_to_string(&victim).unwrap(), "dokunma");
+    }
+
+    #[test]
+    fn a_huge_file_is_refused() {
+        let path = folder("dev").join(FILE);
+        fs::write(&path, "#".repeat(1 << 20)).unwrap();
+        assert!(Config::load(&path).1.is_some());
+    }
+
+    #[test]
     fn a_broken_file_is_kept_aside() {
         let path = folder("bozuk").join(FILE);
-        fs::write(&path, "enabled = belki").unwrap();
+        fs::write(&path, "games = belki").unwrap();
         let (c, error) = Config::load(&path);
         assert_eq!(c, Config::default());
         assert!(error.is_some());
-        assert_eq!(
-            fs::read_to_string(path.with_extension("bozuk.toml")).unwrap(),
-            "enabled = belki"
-        );
+        set_aside(&path);
+        assert_eq!(fs::read_to_string(path.with_extension("bozuk.toml")).unwrap(), "games = belki");
     }
 
     #[test]

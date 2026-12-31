@@ -63,11 +63,14 @@ pub struct Start {
     pub handle: Handle,
     pub events: Receiver<Event>,
     pub hidden: bool,
+    /// Yönetici olarak açıldıysa hiçbir şey diske ya da kayıt defterine yazılmaz.
+    pub read_only: bool,
 }
 
 struct App {
     config: Config,
     path: PathBuf,
+    read_only: bool,
     handle: Handle,
     inbox: Inbox,
     rx: Receiver<Msg>,
@@ -229,10 +232,15 @@ impl App {
             .with_icon(tray_icon(s.config.enabled))
             .build()
             .ok();
-        win::refresh_autostart();
+        if !s.read_only {
+            win::refresh_autostart();
+        }
 
         App {
             notice: s.error.map(|e| {
+                if s.read_only {
+                    return format!("Ayar dosyası okunamadı ({e}), varsayılan ayarlar yüklendi.");
+                }
                 format!(
                     "Ayar dosyası okunamadı ({e}), varsayılan ayarlar yüklendi. \
                      Eski dosya aynı klasörde easypeek.bozuk.toml adıyla duruyor."
@@ -242,6 +250,7 @@ impl App {
             show: !s.hidden || tray.is_none(),
             config: s.config,
             path: s.path,
+            read_only: s.read_only,
             handle: s.handle,
             inbox,
             rx,
@@ -282,6 +291,14 @@ impl App {
     }
 
     fn save(&mut self) {
+        if self.read_only {
+            self.notice = Some(
+                "EasyPeek'i yönetici olarak açtın. Güvenlik için ayarlar kaydedilmiyor, \
+                 kapatınca değişikliklerin gider."
+                    .into(),
+            );
+            return;
+        }
         if let Err(e) = self.config.save(&self.path) {
             self.notice =
                 Some(format!("Ayarlar kaydedilemedi: {e} Dosya: {}", self.path.display()));
@@ -325,7 +342,6 @@ impl App {
             }
             Event::Enabled(on) => {
                 self.config.enabled = on;
-                self.save();
                 self.sync_tray();
             }
             Event::InjectionBlocked => {
@@ -600,21 +616,27 @@ impl App {
         if let Some((exe, rule)) =
             self.pending.clone().and_then(|e| rules::lookup(&e).map(|r| (e, r)))
         {
-            let risk = match rule.level {
-                rules::Level::Forbidden => "Bu oyunda yasak",
-                rules::Level::Risky => "Bu oyunda ban riski var",
-            };
-            ui.label(RichText::new(format!("{risk}: {exe}. {}", rule.text)).color(WARN));
+            let banned = rule.level == rules::Level::Forbidden;
+            let title =
+                if banned { "Bu oyunda yasak, eklenemez" } else { "Bu oyunda ban riski var" };
+            ui.label(RichText::new(format!("{title}: {exe}. {}", rule.text)).color(WARN));
             ui.horizontal(|ui| {
-                if ui.button("Ekleme").clicked() {
+                if ui.button(if banned { "Tamam" } else { "Ekleme" }).clicked() {
                     self.pending = None;
                 }
-                if ui.button("Riski alıyorum, ekle").clicked() {
+                if !banned && ui.button("Riski alıyorum, ekle").clicked() {
                     self.pending = None;
                     self.config.games.push(exe);
                     changed = true;
                 }
             });
+        } else if self.config.games.iter().any(|g| rules::forbidden(g)) {
+            ui.label(
+                RichText::new(
+                    "Listende snap tap'in yasak olduğu bir oyun var. EasyPeek o oyunda çalışmaz.",
+                )
+                .color(WARN),
+            );
         } else if self.config.games.is_empty() {
             ui.label(
                 RichText::new("Oyununu aç, sonra buradan ekle. Listede olmayan programlarda klavyen dinlenmez.")
@@ -666,19 +688,13 @@ impl eframe::App for View<'_> {
                         });
                     }
                     if let Some(exe) = &app.needs_admin {
-                        ui.horizontal_wrapped(|ui| {
-                            ui.label(
-                                RichText::new(format!(
-                                    "{exe} yönetici yetkisiyle çalışıyor, EasyPeek ona ulaşamaz."
-                                ))
-                                .color(WARN),
-                            );
-                            if ui.button("Yönetici olarak yeniden aç").clicked()
-                                && win::restart_as_admin()
-                            {
-                                app.quit = true;
-                            }
-                        });
+                        ui.label(
+                            RichText::new(format!(
+                                "{exe} yönetici yetkisiyle çalışıyor, EasyPeek ona ulaşamaz. \
+                                 Oyunu yönetici olmadan aç."
+                            ))
+                            .color(WARN),
+                        );
                     }
                     ui.add_space(8.0);
                     let mut changed = app.pairs(ui);
@@ -693,7 +709,8 @@ impl eframe::App for View<'_> {
                         )
                         .changed();
                     let mut auto = app.autostart;
-                    if ui.checkbox(&mut auto, "Windows açılınca başlat").changed() {
+                    let start = Checkbox::new(&mut auto, "Windows açılınca başlat");
+                    if ui.add_enabled(!app.read_only, start).changed() {
                         if win::set_autostart(auto) {
                             app.autostart = auto;
                         } else {

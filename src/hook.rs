@@ -239,6 +239,10 @@ fn refresh_foreground() {
         s.exe = fg.exe.clone();
         s.own = fg.own;
         s.blocked_reported = false;
+        // Tuş atama yalnızca kendi penceremizde: başka yerde basılan tuş yakalanmasın.
+        if !fg.own && std::mem::take(&mut s.capturing) {
+            let _ = s.tx.send(Event::CaptureCancelled);
+        }
     });
     sync_hook(true);
     with(|s| {

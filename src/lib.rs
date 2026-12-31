@@ -1,4 +1,6 @@
 pub mod config;
+pub mod consent;
+pub mod consent_window;
 pub mod engine;
 pub mod hook;
 pub mod icon;

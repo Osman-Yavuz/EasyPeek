@@ -1,7 +1,7 @@
 name: Kontrol
+# Depoda dal açabilen tek kişi depo sahibidir; dışarıdan gelen kod burada çalışmaz.
 on:
-  push: { branches: [main] }
-  pull_request:
+  push: { branches: ["**"] }
   schedule: [{ cron: "0 6 * * 1" }]
 permissions:
   contents: read
@@ -14,6 +14,17 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
+  # Kurulum programını boş bir makinede gerçekten kurar, reddeder, günceller ve kaldırır.
+  kurulum:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: cargo build --release --locked
+      - run: ./installer/derle.ps1 -Exe target/release/EasyPeek.exe -Version 0.0.1
+      - run: cargo test --locked --test onay -- --ignored --nocapture
+        env:
+          EASYPEEK_KURULUM: target\kurulum\EasyPeek-Kurulum-x64.exe
   bagimliliklar:
     runs-on: ubuntu-latest
     steps:
