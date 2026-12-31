@@ -93,7 +93,6 @@ var
   Page: TWizardPage;
   ReadBox, RiskBox: TNewCheckBox;
   NextLeft, NextWidth, CancelLeft, CancelWidth: Integer;
-  CancelText: String;
 
 procedure GetSystemTime(var T: TUtc);
   external 'GetSystemTime@kernel32.dll stdcall';
@@ -169,7 +168,6 @@ begin
   NextWidth := WizardForm.NextButton.Width;
   CancelLeft := WizardForm.CancelButton.Left;
   CancelWidth := WizardForm.CancelButton.Width;
-  CancelText := WizardForm.CancelButton.Caption;
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
@@ -187,7 +185,7 @@ begin
   end else begin
     WizardForm.CancelButton.SetBounds(CancelLeft, WizardForm.CancelButton.Top, CancelWidth, WizardForm.CancelButton.Height);
     WizardForm.NextButton.SetBounds(NextLeft, WizardForm.NextButton.Top, NextWidth, WizardForm.NextButton.Height);
-    WizardForm.CancelButton.Caption := CancelText;
+    WizardForm.CancelButton.Caption := SetupMessage(msgButtonCancel);
   end;
 end;
 
