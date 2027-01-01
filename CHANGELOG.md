@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## 0.1.0
+## 0.1.0 (1 Ocak 2027)
 
 İlk sürüm.
 

@@ -10,10 +10,6 @@ A basılıyken D'ye bastığında oyun yalnızca D'yi görür. D'yi bırakınca,
 
 <p align="center"><b>Kurmadan önce bil:</b> EasyPeek kullanmak oyun hesabının kapatılmasına yol açabilir. <a href="#yasal-bilgi-ve-riskler">Riskleri oku.</a></p>
 
-<!-- ilk-surum -->
-> İlk sürüm henüz yayınlanmadı. Düğme, sürüm çıkınca çalışmaya başlayacak.
-<!-- /ilk-surum -->
-
 ## İndirme ve kurulum
 
 ### Kurulum programı ile (tavsiye edilir)
