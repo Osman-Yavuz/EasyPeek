@@ -4,6 +4,30 @@ Her klavyeye snap tap (SOCD) özelliği kazandıran, Rust ile yazılmış küç�
 
 A basılıyken D'ye bastığında oyun yalnızca D'yi görür. D'yi bırakınca, A hâlâ basılıysa A geri gelir.
 
+<p align="center">
+  <a href="https://github.com/Osman-Yavuz/EasyPeek/releases/latest/download/EasyPeek-Kurulum-x64.exe"><img src="docs/indir.svg" alt="Kurulum programını indir (.exe)" width="400"></a>
+</p>
+
+<p align="center"><b>Kurmadan önce bil:</b> EasyPeek kullanmak oyun hesabının kapatılmasına yol açabilir. <a href="#yasal-bilgi-ve-riskler">Riskleri oku.</a></p>
+
+<!-- ilk-surum -->
+> İlk sürüm henüz yayınlanmadı. Düğme, sürüm çıkınca çalışmaya başlayacak.
+<!-- /ilk-surum -->
+
+## İndirme ve kurulum
+
+### Kurulum programı ile (tavsiye edilir)
+
+1. [EasyPeek kurulum programını](https://github.com/Osman-Yavuz/EasyPeek/releases/latest/download/EasyPeek-Kurulum-x64.exe) indir ve aç. Yönetici yetkisi istemez.
+2. Windows "Kişisel bilgisayarınızı korudu" derse nedeni programın imzasız olmasıdır. Dosyayı yukarıdaki düğmeden indirdiysen "Ek bilgi", sonra "Yine de çalıştır" de. Emin değilsen önce [dosyayı doğrula](#windows-uyarısı-ve-virüs-taraması).
+3. Sözleşmeyi ve riskleri oku, iki kutuyu işaretle. Kabul etmezsen hiçbir şey kurulmaz.
+4. EasyPeek'i ve oyununu aç. EasyPeek'te "Oyun ekle" ile oyununu listeye al. Kuralları izin vermeyen oyunlar eklenemez.
+5. Soldaki düğmeyle ya da `Ctrl+Alt+F8` ile aç. Güvenlik için her açılışta kapalı başlar.
+
+### Kurulumsuz (taşınabilir)
+
+[Zip dosyasını](https://github.com/Osman-Yavuz/EasyPeek/releases/latest/download/EasyPeek-windows-x64.zip) indir, bir klasöre çıkar ve `EasyPeek.exe` dosyasını aç. Sözleşme ilk açılışta sorulur. Sonrası yukarıdaki 4. ve 5. adımla aynıdır.
+
 ![EasyPeek penceresi: A ve D tuşlarının canlı izi](docs/ekran.png)
 
 *In English: EasyPeek adds snap tap / SOCD cleaning to any keyboard on Windows. The interface is in Turkish.*
@@ -20,21 +44,23 @@ Sözleşme: [Türkçe](EULA.tr.md), [English](EULA.en.md). Ayrıca: [risk bildir
 
 Kaynak kod [MIT](LICENSE) lisanslıdır. Sözleşme bu lisansın verdiği hakları kısıtlamaz.
 
-## Kurulum
+## Windows uyarısı ve virüs taraması
 
-[Releases](https://github.com/Osman-Yavuz/EasyPeek/releases) sayfasından birini indir. Henüz yayınlanmış sürüm yoksa [kaynaktan derleyebilirsin](#kaynaktan-derleme).
+`.exe` dosyaları imzasız olduğu için Windows SmartScreen "bilinmeyen yayıncı" uyarısı gösterebilir. Klavye dinleyen programlar bazı antivirüslerde yanlış alarm da verebilir: önceki bir derlemede VirusTotal'daki 70 motordan yalnızca Microsoft uyarı verdi. Temiz sonuç da tek başına güvenlik kanıtı değildir.
 
-- **Kurulum programı** (`EasyPeek-Kurulum-x64.exe`): Yönetici yetkisi istemez. Sözleşme ekranda okunup kabul edilmeden kurmaz, bu yüzden sessiz kurulum yoktur.
-- **Taşınabilir** (`EasyPeek-windows-x64.zip`): Bir klasöre çıkar, `EasyPeek.exe` dosyasını aç.
+Dosyanın bu depodan geldiğini [GitHub CLI](https://cli.github.com) ile doğrulayabilirsin:
 
-Sonra:
+```powershell
+gh attestation verify EasyPeek-Kurulum-x64.exe -R Osman-Yavuz/EasyPeek
+```
 
-1. Oyununu aç, EasyPeek'e dön ve "Oyun ekle" ile listene al. EasyPeek yalnızca listendeki oyunlarda çalışır. Kuralları izin vermeyen oyunlar eklenemez.
-2. EasyPeek'i soldaki düğmeyle ya da `Ctrl+Alt+F8` ile aç. Güvenlik için her açılışta kapalı başlar.
+Doğrulama geçmezse dosyayı çalıştırma ve sil. Antivirüsünü kapatma; uyarı görürsen [buradaki adımları](SECURITY.md#antivirüs-uyarısı-görürsen) izle.
+
+## Ayarlar ve kaldırma
 
 Windows 10 ve 11 (64 bit) içindir.
 
-**Diğer ayarların kalıcıdır.** `%APPDATA%\EasyPeek\easypeek.toml` dosyasında durur; programı kapatman, taşıman ya da güncellemen onları silmez. Ayarları programla birlikte taşımak istersen (USB bellek gibi) `EasyPeek.exe` dosyasının yanına boş bir `easypeek.toml` koy.
+**Ayarların kalıcıdır.** Yalnızca açık/kapalı durumu saklanmaz, program hep kapalı başlar. Ayarlar `%APPDATA%\EasyPeek\easypeek.toml` dosyasında durur; programı kapatman, taşıman ya da güncellemen onları silmez. Ayarları programla birlikte taşımak istersen (USB bellek gibi) `EasyPeek.exe` dosyasının yanına boş bir `easypeek.toml` koy.
 
 **Kaldırmak için** kurulum programını kullandıysan Windows Ayarlar > Uygulamalar bölümünden kaldır. Taşınabilir sürümde "Windows açılınca başlat" ayarını kapat, sağ alttaki simgeden çık, programın klasörünü ve `%APPDATA%\EasyPeek` klasörünü sil.
 
