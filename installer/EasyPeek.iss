@@ -38,6 +38,8 @@ AppMutex=EasyPeekTekKopya
 WizardStyle=modern
 WizardSizePercent=130,140
 ShowLanguageDialog=yes
+; Seçenekler eski kurulumdaki seçimi değil, bilgisayarın şu anki durumunu gösterir.
+UsePreviousTasks=no
 SolidCompression=yes
 
 [Languages]
@@ -63,14 +65,34 @@ tr.RejectedUpdate=Yeni sözleşmeyi kabul etmedin, güncelleme iptal edildi. Kur
 en.RejectedUpdate=You did not accept the new agreement, so the update was cancelled. Your installed EasyPeek and settings are unchanged.
 tr.Silent=EasyPeek sessiz kurulamaz: sözleşmeyi ekranda okuyup kabul etmen gerekir. Hiçbir şey kurulmadı.
 en.Silent=EasyPeek cannot be installed silently: you must read and accept the agreement on screen. Nothing was installed.
+tr.Shortcuts=Kısayollar:
+en.Shortcuts=Shortcuts:
+tr.Desktop=Masaüstüne kısayol ekle
+en.Desktop=Add a desktop shortcut
+tr.StartMenu=Başlat menüsüne kısayol ekle
+en.StartMenu=Add a Start menu shortcut
+tr.Startup=Açılış:
+en.Startup=Startup:
+tr.Autostart=Windows açılınca EasyPeek'i sağ altta başlat
+en.Autostart=Start EasyPeek in the tray when Windows starts
+tr.Cleanup=Temizlik:
+en.Cleanup=Cleanup:
 tr.OldSetups=Eski kurulum dosyalarını sil:
 en.OldSetups=Delete old setup files:
 tr.Settings=EasyPeek ayarların da silinsin mi?
 en.Settings=Do you also want to delete your EasyPeek settings?
 
 [Tasks]
+; Her seçeneğin iki satırı var, yalnızca biri görünür: işaretli gelen ve "_yok" ile biten
+; işaretsiz gelen. Hangisinin görüneceğini şu anki durum belirler.
+Name: "masaustu"; Description: "{cm:Desktop}"; GroupDescription: "{cm:Shortcuts}"; Check: WantsShortcut('{userdesktop}')
+Name: "masaustu_yok"; Description: "{cm:Desktop}"; GroupDescription: "{cm:Shortcuts}"; Flags: unchecked; Check: not WantsShortcut('{userdesktop}')
+Name: "menu"; Description: "{cm:StartMenu}"; GroupDescription: "{cm:Shortcuts}"; Check: WantsShortcut('{userprograms}')
+Name: "menu_yok"; Description: "{cm:StartMenu}"; GroupDescription: "{cm:Shortcuts}"; Flags: unchecked; Check: not WantsShortcut('{userprograms}')
+Name: "acilis"; Description: "{cm:Autostart}"; GroupDescription: "{cm:Startup}"; Check: HasAutostart
+Name: "acilis_yok"; Description: "{cm:Autostart}"; GroupDescription: "{cm:Startup}"; Flags: unchecked; Check: not HasAutostart
 ; Yalnızca bu dosyanın yanında daha eski bir kurulum dosyası varsa görünür ve işaretli gelir.
-Name: "eskiler"; Description: "{cm:OldSetups} {code:OldSetups}"; Check: HasOldSetups
+Name: "eskiler"; Description: "{cm:OldSetups} {code:OldSetups}"; GroupDescription: "{cm:Cleanup}"; Check: HasOldSetups
 
 [Files]
 ; Metinler GitHub'dakiyle aynı dosyadır, programa gömülü olan da budur.
@@ -81,7 +103,13 @@ Source: "THIRD-PARTY-LICENSES.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Exe}"; DestDir: "{app}"; DestName: "EasyPeek.exe"; Flags: ignoreversion
 
 [Icons]
-Name: "{userprograms}\EasyPeek"; Filename: "{app}\EasyPeek.exe"
+Name: "{userprograms}\EasyPeek"; Filename: "{app}\EasyPeek.exe"; Tasks: menu or menu_yok
+Name: "{userdesktop}\EasyPeek"; Filename: "{app}\EasyPeek.exe"; Tasks: masaustu or masaustu_yok
+
+; İşareti kaldırılan kısayol silinir.
+[InstallDelete]
+Type: files; Name: "{userprograms}\EasyPeek.lnk"; Tasks: not (menu or menu_yok)
+Type: files; Name: "{userdesktop}\EasyPeek.lnk"; Tasks: not (masaustu or masaustu_yok)
 
 [Run]
 Filename: "{app}\EasyPeek.exe"; Description: "{cm:LaunchProgram,EasyPeek}"; Flags: nowait postinstall skipifsilent
@@ -102,6 +130,25 @@ var
 
 procedure GetSystemTime(var T: TUtc);
   external 'GetSystemTime@kernel32.dll stdcall';
+
+{ İlk kurulumda ve bu seçeneği hiç sormamış bir sürümden (0.1.1 ve öncesi) gelirken işaretli.
+  Sonrasında kısayol duruyorsa işaretli: silinen kısayol güncellemeyle geri gelmez. }
+function WantsShortcut(Folder: String): Boolean;
+var
+  Installed: String;
+  Old, Asks: Int64;
+begin
+  Result := FileExists(ExpandConstant(Folder) + '\EasyPeek.lnk') or
+    not RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\' +
+      '{A6B0B1F2-6B0C-4C5B-9B52-6D1B1E7E5A41}_is1', 'DisplayVersion', Installed) or
+    (StrToVersion(Installed, Old) and StrToVersion('0.1.2', Asks) and (ComparePackedVersion(Old, Asks) < 0));
+end;
+
+{ Programdaki "Windows açılınca başlat" kutusuyla aynı kayıt. }
+function HasAutostart: Boolean;
+begin
+  Result := RegValueExists(HKCU, RunKey, 'EasyPeek');
+end;
 
 { Tarayıcının verdiği adlar: EasyPeek-Kurulum-x64.exe, "... (1).exe" ya da "...(1).exe". }
 function IsSetupName(Name: String): Boolean;
@@ -297,6 +344,10 @@ begin
     'easypeek_version = "{#Version}"' + #10 +
     'mechanism = {#Mechanism}' + #10, False) then
     Log('Onay kaydedilemedi; program ilk açılışta yeniden soracak.');
+  if WizardIsTaskSelected('acilis') or WizardIsTaskSelected('acilis_yok') then
+    RegWriteStringValue(HKCU, RunKey, 'EasyPeek', ExpandConstant('"{app}\EasyPeek.exe" --gizli'))
+  else if HasAutostart then
+    RegDeleteValue(HKCU, RunKey, 'EasyPeek');
   if WizardIsTaskSelected('eskiler') then
     FindOldSetups(True);
 end;

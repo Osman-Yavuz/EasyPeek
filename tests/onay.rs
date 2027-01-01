@@ -406,7 +406,7 @@ fn dlls_next_to_the_program_are_ignored() {
 
 const UNINSTALL: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{A6B0B1F2-6B0C-4C5B-9B52-6D1B1E7E5A41}_is1";
 const NEXT: [&str; 2] = ["Kur$", "Install$"];
-const TASKS: [&str; 2] = ["Sonraki >$", "Next >$"];
+const TASKS: [&str; 2] = ["Sonraki$", "Next$"];
 const FINISH: [&str; 2] = ["Bitti$", "Finish$"];
 const CANCEL: [&str; 2] = ["İptal$", "Cancel$"];
 
@@ -430,6 +430,7 @@ struct Trace {
     program: Vec<(String, u64)>,
     settings: Vec<(String, String)>,
     shortcut: bool,
+    desktop: bool,
     uninstall: Option<String>,
     autostart: Option<String>,
     processes: usize,
@@ -438,6 +439,25 @@ struct Trace {
 
 fn known(var: &str) -> PathBuf {
     PathBuf::from(std::env::var(var).unwrap())
+}
+
+fn start_menu() -> PathBuf {
+    known("APPDATA").join(r"Microsoft\Windows\Start Menu\Programs\EasyPeek.lnk")
+}
+
+fn desktop() -> PathBuf {
+    known("USERPROFILE").join(r"Desktop\EasyPeek.lnk")
+}
+
+/// Kısayolun açtığı dosya.
+fn target(link: &Path) -> String {
+    let script = format!(
+        "(New-Object -ComObject WScript.Shell).CreateShortcut('{}').TargetPath",
+        link.display()
+    );
+    let out =
+        Command::new("powershell").args(["-NoProfile", "-Command", &script]).output().unwrap();
+    String::from_utf8_lossy(&out.stdout).trim().to_lowercase()
 }
 
 fn files(dir: &Path) -> Vec<PathBuf> {
@@ -458,9 +478,8 @@ fn trace() -> Trace {
             .iter()
             .map(|p| (short(p), fs::read_to_string(p).unwrap()))
             .collect(),
-        shortcut: known("APPDATA")
-            .join("Microsoft/Windows/Start Menu/Programs/EasyPeek.lnk")
-            .exists(),
+        shortcut: start_menu().exists(),
+        desktop: desktop().exists(),
         uninstall: registry(UNINSTALL, "UninstallString"),
         autostart: autostart(),
         processes: processes()
@@ -536,17 +555,16 @@ impl Setup {
         assert_ne!(self.end(), 0);
     }
     fn install(&mut self) {
-        self.accept();
-        self.finish();
-    }
-    fn accept(&mut self) {
         let w = self.page(&ACCEPT);
         click(w, &READ);
         click(w, &RISK);
         assert!(enabled(w, &ACCEPT));
         click(w, &ACCEPT);
-    }
-    fn finish(&mut self) {
+        // Seçenek sayfası v0.1.2 ile geldi; eski kurulum onu göstermez.
+        let w = self.page(&[TASKS, NEXT].concat());
+        if child(w, &TASKS).is_some() {
+            click(w, &TASKS);
+        }
         click(self.page(&NEXT), &NEXT);
         let w = self.page(&FINISH);
         click(w, &FINISH);
@@ -601,6 +619,7 @@ fn the_installer_needs_consent_and_leaves_no_trace_without_it() {
     click(w, &READ);
     click(w, &RISK);
     click(w, &ACCEPT);
+    click(s.page(&TASKS), &TASKS);
     let w = s.page(&NEXT);
     wait("iptal düğmesi", || child(w, &CANCEL));
     click(w, &CANCEL);
@@ -625,7 +644,11 @@ fn the_installer_needs_consent_and_leaves_no_trace_without_it() {
     Setup::start(&[]).install();
     let first = trace();
     assert!(first.program.iter().any(|(n, _)| n == "EasyPeek.exe"));
-    assert!(first.shortcut && first.uninstall.is_some());
+    assert!(first.shortcut && first.desktop && first.uninstall.is_some());
+    let exe = known("LOCALAPPDATA").join(r"Programs\EasyPeek\EasyPeek.exe");
+    for link in [start_menu(), desktop()] {
+        assert_eq!(target(&link), exe.to_string_lossy().to_lowercase());
+    }
     assert_eq!((&first.autostart, first.processes, first.temp), (&None, 0, clean.temp));
     assert!(background_items().is_empty(), "{:?}", background_items());
     let record = consent::path(Some(&known("APPDATA"))).unwrap();
@@ -652,17 +675,62 @@ fn the_installer_needs_consent_and_leaves_no_trace_without_it() {
     let again = trace();
     assert!(again.settings.contains(&("easypeek.toml".into(), "games = [\"oyun.exe\"]\n".into())));
     assert!(consent::given(&record));
+    assert!(again.shortcut && again.desktop);
+    assert_eq!(again.autostart.as_ref(), Some(&command), "programda açılan ayar kapandı");
+
+    the_options_do_what_they_say(&command);
 
     // Kaldırma: program, onay ve başlangıç kaydı gider, ayarlar sessiz kaldırmada durur.
     let un = first.uninstall.unwrap().trim_matches('"').to_string();
     Command::new(un).args(["/VERYSILENT", "/SUPPRESSMSGBOXES"]).status().unwrap();
     wait("kaldırma", || trace().program.is_empty().then_some(()));
     let after = trace();
-    assert!(!after.shortcut && after.uninstall.is_none());
+    assert!(!after.shortcut && !after.desktop && after.uninstall.is_none());
     assert_eq!(after.autostart, None);
     assert_eq!(after.settings.len(), 1, "{after:?}");
 
     updates_from_the_previous_release();
+}
+
+/// Kısayol ve başlangıç seçenekleri. Kutular her kurulumda şu anki durumu gösterir, bu yüzden
+/// hiçbir şeye dokunmadan "Sonraki" demek hiçbir şeyi değiştirmez.
+fn the_options_do_what_they_say(command: &str) {
+    let state = || {
+        let t = trace();
+        (t.desktop, t.shortcut, t.autostart)
+    };
+    let on = Some(command.to_string());
+
+    Setup::start(&["/MERGETASKS=!masaustu,!menu,!acilis"]).install();
+    assert_eq!(state(), (false, false, None), "hepsi kapatıldı");
+    Setup::start(&[]).install();
+    assert_eq!(state(), (false, false, None), "kapatılanlar kendiliğinden geri geldi");
+
+    Setup::start(&["/MERGETASKS=masaustu_yok,menu_yok,acilis_yok"]).install();
+    assert_eq!(state(), (true, true, on.clone()), "hepsi açıldı");
+    Setup::start(&[]).install();
+    assert_eq!(state(), (true, true, on.clone()), "açılanlar kendiliğinden gitti");
+
+    // Kullanıcının sildiği kısayol güncellemeyle geri gelmez, diğerleri kalır.
+    fs::remove_file(desktop()).unwrap();
+    Setup::start(&[]).install();
+    assert_eq!(state(), (false, true, on));
+    Setup::start(&["/MERGETASKS=masaustu_yok"]).install();
+
+    // Masaüstü kısayolu ve Windows'un açılışta çalıştıracağı komut gerçekten programı açar.
+    let (exe, arg) = command.strip_prefix('"').unwrap().split_once("\" ").unwrap();
+    let mut run = Command::new(exe).arg(arg).spawn().unwrap();
+    wait("açılış komutu", || listens(run.id()).then_some(()));
+    run.kill().unwrap();
+    run.wait().unwrap();
+    wait("programın kapanması", || (trace().processes == 0).then_some(()));
+    Command::new("explorer").arg(desktop()).status().unwrap();
+    let pid = wait("masaüstü kısayolu", || {
+        processes().iter().find(|p| name(&p.szExeFile) == "EasyPeek.exe").map(|p| p.th32ProcessID)
+    });
+    wait("kısayolla açılan program", || listens(pid).then_some(()));
+    kill(pid);
+    wait("programın kapanması", || (trace().processes == 0).then_some(()));
 }
 
 /// Yayınlanmış eski sürümden gerçek güncelleme: program yenilenir, ayarlar harfi harfine
@@ -696,18 +764,14 @@ fn updates_from_the_previous_release() {
     assert_eq!(files(&dir), all);
 
     // Kutunun işareti kaldırılırsa hiçbir dosya silinmez.
-    let mut s = Setup::run(&latest, &["/MERGETASKS=!eskiler"]);
-    s.accept();
-    click(s.page(&TASKS), &TASKS);
-    s.finish();
+    Setup::run(&latest, &["/MERGETASKS=!eskiler"]).install();
     assert_eq!(files(&dir), all);
     assert_ne!(fs::read(&app).unwrap(), before, "program yenilenmedi");
+    let t = trace();
+    assert!(t.desktop && t.shortcut && t.autostart.is_none(), "{t:?}");
     assert_eq!(fs::read_to_string(&settings).unwrap(), mine);
 
-    let mut s = Setup::run(&latest, &["/MERGETASKS=eskiler"]);
-    s.accept();
-    click(s.page(&TASKS), &TASKS);
-    s.finish();
+    Setup::run(&latest, &[]).install();
     let gone = [first, dir.join("EasyPeek-Kurulum-x64(1).exe")];
     let left: Vec<_> = all.into_iter().filter(|p| !gone.contains(p)).collect();
     assert_eq!(files(&dir), left);

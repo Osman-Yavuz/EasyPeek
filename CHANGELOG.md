@@ -4,6 +4,7 @@
 
 - Açılışta yeni sürüm kontrolü. Yeni sürüm varsa pencerede bir kutu çıkar, "İndir" kurulum dosyasını tarayıcında GitHub'dan indirir. Kendiliğinden hiçbir şey inmez; kontrol pencereden kapatılabilir.
 - Kurulum, aynı klasördeki eski EasyPeek kurulum dosyalarını siler. Kutunun işaretini kaldırırsan silmez.
+- Kurulumda seçenekler: masaüstüne kısayol, Başlat menüsüne kısayol, Windows açılınca başlatma. Güncellemede kutular şu anki durumu gösterir.
 - Sözleşme sürümü 1.1: gizlilik maddesi GitHub bağlantısını anlatıyor. Güncellerken yeniden onay istenir.
 
 ## 0.1.1 (1 Ocak 2027)

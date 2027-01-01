@@ -14,7 +14,7 @@ Bu açıklama sözleşmenin parçası değildir ve senden onay istemez; yalnızc
 | `%APPDATA%\EasyPeek\kabul.toml` | Kabul ettiğin sözleşmenin sürümü ve SHA-256 özeti, kabul tarihi (UTC), EasyPeek sürümü, onay ekranının sürümü. Ad, IP ya da bilgisayar kimliği yoktur. |
 | `%APPDATA%\EasyPeek\easypeek.toml` | Tuş çiftlerin, oyun listen, pencere ve güncelleme ayarın. |
 | `easypeek.bozuk.toml` (aynı klasörde) | Yalnızca ayar dosyan okunamazsa: eski dosyanın kendisi. |
-| `HKCU\...\Run` içindeki `EasyPeek` değeri | Yalnızca "Windows açılınca başlat" dersen. |
+| `HKCU\...\Run` içindeki `EasyPeek` değeri | Yalnızca kurulumda ya da programda "Windows açılınca başlat" dersen. |
 
 Bu dosyaları istediğin zaman silebilirsin. `kabul.toml` silinirse sözleşme yeniden sorulur.
 
