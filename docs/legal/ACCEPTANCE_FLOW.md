@@ -52,7 +52,7 @@ Kod açıktır ve onay kaydı kullanıcının kendi bilgisayarındadır. Kaydı 
 
 ## Testler
 
-[`tests/onay.rs`](../../tests/onay.rs) gerçek programı ve gerçek kurulum dosyasını çalıştırır; dosyalara, kayıt defterine, başlangıç kaydına, süreçlere ve thread'lere bakar. Her değişiklikte GitHub'ın boş Windows makinesinde koşar.
+[`tests/onay.rs`](../../tests/onay.rs) gerçek programı ve gerçek kurulum dosyasını çalıştırır; dosyalara, kayıt defterine, başlangıç kaydına, hizmetlere, sürücülere, zamanlanmış görevlere, süreçlere ve thread'lere bakar. Her değişiklikte GitHub'ın boş Windows makinesinde koşar.
 
 | # | Durum | Taşınabilir | Kurulum |
 | --- | --- | --- | --- |

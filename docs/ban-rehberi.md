@@ -28,7 +28,9 @@
 
 ¹ İlgili madde resmi sayfadan okunamadı; [bu derlemeye](https://cixgaming.com/articles/games-that-ban-snap-tap/) dayanıyor. (CS2 satırında yalnızca ESL kısmı.)
 
-FACEIT'in güncel kural sayfası açılamadı. Eski haberler birbiriyle çelişiyor, orada oynuyorsan önce sor.
+FACEIT'in sayfaları açılamadı, yalnızca arama sonucundaki özetler görülebildi. 2024 tarihli [blog yazısı](https://blog.faceit.com/harsher-punishments-and-multi-year-bans-for-toxicity-clarification-on-keyboard-rules-and-bd8a40f03955) bu özelliklere izin verileceğini, [koşulları](https://www.faceit.com/en/terms) ise makro ve otomasyonun yasak olduğunu söylüyor. Yazı, Valve'ın CS2 yasağından eski görünüyor. Orada oynuyorsan önce sor.
+
+Easy Anti-Cheat, [geliştirici belgesine göre](https://dev.epicgames.com/docs/epic-online-services/trust-and-safety/anti-cheat-interfaces/using-anti-cheat) çoğu durumda oyuncuyu yalnızca oyundan atar; ban kararını oyunun yapımcısı verir. Makro ve snap tap için bir açıklaması bulunamadı.
 
 BattlEye, makro araçları gibi programlar yüzünden oyuncuyu [atabileceğini, ama bunun ban olmadığını](https://www.battleye.com/support/faq/) söylüyor. Yine de oyunun yapımcısı ayrıca ceza verebilir.
 

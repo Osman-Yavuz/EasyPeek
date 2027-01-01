@@ -168,6 +168,13 @@ fn autostart() -> Option<String> {
     registry(r"Software\Microsoft\Windows\CurrentVersion\Run", "EasyPeek")
 }
 
+/// Yalnızca boş test makinesindeki kurulum testi kullanır.
+fn set_autostart(command: &str) {
+    let key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+    let add = ["add", key, "/v", "EasyPeek", "/t", "REG_SZ", "/f", "/d", command];
+    assert!(Command::new("reg").args(add).status().unwrap().success());
+}
+
 struct Portable {
     child: Child,
     dir: PathBuf,
@@ -459,6 +466,23 @@ fn trace() -> Trace {
     }
 }
 
+/// Adında EasyPeek geçen hizmet, sürücü ya da zamanlanmış görev.
+fn background_items() -> Vec<String> {
+    let list = |exe: &str, args: &[&str]| {
+        let out = Command::new(exe).args(args).output().unwrap();
+        assert!(out.status.success() && out.stdout.len() > 1000, "{exe} listeyi vermedi");
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+    let all = list("sc", &["query", "type=", "all", "state=", "all", "bufsize=", "262144"])
+        + &list("schtasks", &["/query", "/fo", "csv", "/nh"]);
+    all.lines().filter(|l| l.to_lowercase().contains("easypeek")).map(String::from).collect()
+}
+
+fn untouched(clean: &Trace, what: &str) {
+    assert_eq!(&trace(), clean, "{what}");
+    assert!(background_items().is_empty(), "{what}: {:?}", background_items());
+}
+
 impl Setup {
     fn start(args: &[&str]) -> Self {
         let exe = std::env::var("EASYPEEK_KURULUM").expect("EASYPEEK_KURULUM gerekli");
@@ -555,7 +579,7 @@ fn the_installer_needs_consent_and_leaves_no_trace_without_it() {
         assert!(child(w, &REJECT).is_some(), "sayfa geçildi: {boxes:?}");
         // 5: ret.
         s.reject();
-        assert_eq!(trace(), clean, "{boxes:?}");
+        untouched(&clean, &format!("{boxes:?}"));
     }
 
     // 6: kabulden sonra yarıda iptal.
@@ -572,7 +596,7 @@ fn the_installer_needs_consent_and_leaves_no_trace_without_it() {
     });
     click(ask, &["Evet", "Yes"]);
     assert_ne!(s.end(), 0);
-    assert_eq!(trace(), clean, "yarıda iptal");
+    untouched(&clean, "yarıda iptal");
 
     // 10: sessiz kurulum parametreleri.
     for args in [
@@ -581,7 +605,7 @@ fn the_installer_needs_consent_and_leaves_no_trace_without_it() {
         vec!["/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/ACCEPT", "/KABUL=1"],
     ] {
         assert_ne!(Setup::start(&args).end(), 0, "{args:?}");
-        assert_eq!(trace(), clean, "{args:?}");
+        untouched(&clean, &format!("{args:?}"));
     }
 
     // 1: iki kutu ve kabul.
@@ -590,13 +614,17 @@ fn the_installer_needs_consent_and_leaves_no_trace_without_it() {
     assert!(first.program.iter().any(|(n, _)| n == "EasyPeek.exe"));
     assert!(first.shortcut && first.uninstall.is_some());
     assert_eq!((&first.autostart, first.processes, first.temp), (&None, 0, clean.temp));
+    assert!(background_items().is_empty(), "{:?}", background_items());
     let record = consent::path(Some(&known("APPDATA"))).unwrap();
     assert!(consent::given(&record), "kurulumun yazdığı onay geçerli değil: {first:?}");
 
-    // Kurulan program yeniden sormaz.
-    let app = known("LOCALAPPDATA").join("Programs/EasyPeek/EasyPeek.exe");
+    // Kurulan program yeniden sormaz. Eski yeri gösteren başlangıç kaydını da düzeltir.
+    let app = known("LOCALAPPDATA").join(r"Programs\EasyPeek\EasyPeek.exe");
+    set_autostart(r#""C:\eski yer\EasyPeek.exe" --gizli"#);
     let mut run = Command::new(&app).arg("--gizli").spawn().unwrap();
     wait("kurulan programın çalışması", || listens(run.id()).then_some(()));
+    let command = format!("\"{}\" --gizli", app.display());
+    wait("başlangıç kaydının düzelmesi", || (autostart()? == command).then_some(()));
     run.kill().unwrap();
     run.wait().unwrap();
 
@@ -612,11 +640,12 @@ fn the_installer_needs_consent_and_leaves_no_trace_without_it() {
     assert!(again.settings.contains(&("easypeek.toml".into(), "games = [\"oyun.exe\"]\n".into())));
     assert!(consent::given(&record));
 
-    // Kaldırma: program ve onay gider, ayarlar sessiz kaldırmada durur.
+    // Kaldırma: program, onay ve başlangıç kaydı gider, ayarlar sessiz kaldırmada durur.
     let un = first.uninstall.unwrap().trim_matches('"').to_string();
     Command::new(un).args(["/VERYSILENT", "/SUPPRESSMSGBOXES"]).status().unwrap();
     wait("kaldırma", || trace().program.is_empty().then_some(()));
     let after = trace();
     assert!(!after.shortcut && after.uninstall.is_none());
+    assert_eq!(after.autostart, None);
     assert_eq!(after.settings.len(), 1, "{after:?}");
 }

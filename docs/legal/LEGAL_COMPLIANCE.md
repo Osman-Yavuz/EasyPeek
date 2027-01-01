@@ -2,14 +2,12 @@
 
 **Bu belge hukuki görüş değildir ve bir hukukçu tarafından onaylanmadı.** Kaynaklar 1 Ocak 2027'de okundu.
 
-## Yayından önce doldurulması gerekenler
+## Depo sahibinin 1 Ocak 2027'de verdiği kararlar
 
-Bu alanlar bilerek boş bırakıldı. Boş oldukları sürece yayın iş akışı sürüm çıkarmaz.
-
-- [ ] Yayıncının adı veya unvanı
-- [ ] İletişim adresi
-- [ ] Yürürlük tarihi
-- [ ] Uygulanacak hukuk ve yetkili mahkeme (madde 11)
+- [x] Yayıncı: "Bilinmeyen yayıncı" yazılacak, ad verilmeyecek
+- [x] İletişim adresi: konmayacak, yalnızca proje sayfası
+- [x] Yürürlük tarihi: 1 Ocak 2027
+- [x] Uygulanacak hukuk: Türkiye hukuku. Mahkeme adı yazılmadı, yetki kanuna göre belirlenir.
 - [ ] Bir bilişim hukuku avukatının iki dildeki metni incelemesi
 
 ## Kaynaklar ve metne etkisi
@@ -40,4 +38,5 @@ EUR-Lex sayfaları doğrudan açılmadı; metinler AB Yayın Ofisi'nin aynı bel
 4. **Küçükler.** Oyuncuların bir kısmı 18 yaşından küçük. Tek başlarına verdikleri kabul geçerli mi, yasal temsilci onayı gerekir mi? Metin şu an bu konuda bir hüküm içermiyor.
 5. **İspat.** Kayıt yalnızca kullanıcının bilgisayarında. Uyuşmazlıkta yayıncı onu gösteremez; bu, gizlilik için bilerek seçildi.
 6. **Uygulanacak hukuk.** Yurt dışındaki tüketicinin kendi ülkesindeki koruması sözleşmeyle kaldırılamayabilir.
-7. **İngilizce metin** bir hukuk çevirmeni tarafından denetlenmedi.
+7. **Adsız yayıncı.** Sözleşmenin karşı tarafı adıyla yazılmadı. Bu, sorumluluk sınırının kimi koruduğunu ve bilgilendirmenin yeterliliğini tartışmalı kılabilir mi?
+8. **İngilizce metin** bir hukuk çevirmeni tarafından denetlenmedi.

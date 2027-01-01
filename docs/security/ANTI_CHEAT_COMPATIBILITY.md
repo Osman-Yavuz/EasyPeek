@@ -8,8 +8,8 @@
 | --- | --- | --- | --- |
 | VAC (Valve) | Entegrasyon belgesi makro, kanca ya da yapay girdiden söz etmiyor. Oyun kuralı ayrı: CS2 resmi sunucularında yasak. ([VAC](https://partner.steamgames.com/doc/features/anticheat/vac_integration), [CS2 duyurusu](https://store.steampowered.com/news/app/730/view/6500469346429600836)) | duyuru 19.08.2024 | 2: CS2'de yasak |
 | Riot Vanguard | Çekirdek sürücüsü kullanıyor. [Kullanım koşulları 7.1](https://www.riotgames.com/en/terms-of-service) izinsiz üçüncü taraf programları, betik ve otomasyonu yasaklıyor. [VCT kuralları](https://cdn.sanity.io/files/dsfx7636/news_live/df2d3c161a9878583b3ca7f9c4d95d122bcde8f0.pdf) snap tap'e izin veriyor, makroyu yasaklıyor. | koşullar 01.12.2024 | 4: genel yasak var, özellik için çelişkili |
-| FACEIT | Sayfalar otomatik erişimi reddetti (403), okunamadı. | | 4: doğrulanamadı |
-| Easy Anti-Cheat | Sayfalar açılmadı ya da boş geldi. | | 4: doğrulanamadı |
+| FACEIT | Sayfalar otomatik erişimi reddetti (403). Yalnızca arama sonucundaki özet görülebildi: [blog yazısı](https://blog.faceit.com/harsher-punishments-and-multi-year-bans-for-toxicity-clarification-on-keyboard-rules-and-bd8a40f03955) bu özelliklere ESL kurallarına uygun olarak izin verileceğini, [koşullar](https://www.faceit.com/en/terms) ise makro, betik ve otomasyonun yasak olduğunu söylüyor. Yazı, Valve'ın CS2 yasağından önceye ait görünüyor. | blog yaklaşık 08.2024, koşullar tarihsiz | 4: çelişkili, asıl metin doğrulanamadı |
+| Easy Anti-Cheat | [Geliştirici belgesi](https://dev.epicgames.com/docs/epic-online-services/trust-and-safety/anti-cheat-interfaces/using-anti-cheat): atma nedenlerinin çoğu yalnızca oyundan çıkarır, hesaba işlem yapmaz; tespitlerin yaptırıma dönüşmesine oyunun yapımcısı karar verir. Makro ya da SOCD için bir açıklama bulunamadı. easy.ac sayfaları erişimi reddetti (403). | belge tarihsiz, 01.01.2027'de okundu | 3: belirsiz |
 | BattlEye | [SSS](https://www.battleye.com/support/faq/): ban genelde yalnızca gerçek hileler için; makro aracı gibi programlarda oyundan atabilir. | sayfa tarihsiz | 3: belirsiz |
 | EA Javelin | [Rapor](https://www.ea.com/security/news/anticheat-progress-report) makro ve SOCD'den söz etmiyor. | 24.04.2025 | 3: belirsiz |
 | RICOCHET | [Tanıtım](https://support.activision.com/articles/ricochet-overview): korunan oyunlarla etkileşen uygulamaları izler ve bildirir. | 20.10.2026 | 3: belirsiz |
@@ -48,6 +48,6 @@ Riot oyunları temkinli davranılarak engellendi: genel yasak var, normal maçla
 - Oyun dosya adından tanınır. Dosya adı değişirse ya da listede olmayan bir oyun snap tap'i yasaklıyorsa program bunu bilemez.
 - Kapalıyken bile, listendeki belirsiz bir oyunu EasyPeek açıkken başlatmak sana ban riski doğurabilir. En güvenlisi programdan çıkmaktır.
 - Kurallar haber verilmeden değişir. Liste ancak yeni sürümle güncellenir.
-- FACEIT ve Easy Anti-Cheat için resmi metin okunamadı.
+- FACEIT'in asıl metni ve easy.ac sayfaları okunamadı.
 
 Tespitten kaçmaya yarayan hiçbir teknik eklenmez ve bu yöndeki istekler kabul edilmez.

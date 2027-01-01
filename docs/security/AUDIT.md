@@ -6,18 +6,32 @@ Tarih: 1 Ocak 2027. Kapsam: bütün kaynak kod, derleme betikleri, kurulum progr
 
 Tek süreç, yönetici yetkisi yok. Girdiler: klavye olayları, ayar ve onay dosyaları, komut satırı (`--gizli`), öndeki programın dosya adı, aynı oturumdaki programların pencere mesajları.
 
-| Alan | Durum |
-| --- | --- |
-| Ağ, SSRF, TLS, kimlik doğrulama, kendini güncelleme | NOT APPLICABLE: ağ kodu yok, çalışırken 0 bağlantı ölçüldü |
-| Komut çalıştırma, argüman ekleme | NOT APPLICABLE: program başka süreç başlatmaz |
-| DLL arama yolu | Açık bulundu, aşağıda G-1 |
-| Yetki yükseltme, bağlantı izleme, yarış | Açık bulundu, G-2 |
-| Dosya okuma ve ayrıştırma, hizmet dışı bırakma | Açık bulundu, G-3 |
-| Klavye girdisinin yanlış yerde işlenmesi | Açık bulundu, G-4 |
-| Bellek güvenliği | Açık bulundu, G-5 |
-| Süreçler arası iletişim | Adlandırılmış olay ve mutex; veri taşımaz. Aşağıda kalan riskler |
-| Geçici dosyalar | `easypeek.yeni.toml`, G-2 ile birlikte düzeltildi |
-| Tedarik zinciri ve yayın | G-6, G-7 |
+| # | Alan | Sonuç |
+| --- | --- | --- |
+| 1 | Uzaktan kod çalıştırma | NOT APPLICABLE: ağ kodu yok, çalışırken 0 bağlantı ölçüldü |
+| 2 | Komut ve argüman ekleme | NOT APPLICABLE: program başka süreç başlatmaz; tek argüman `--gizli` |
+| 3 | DLL arama yolu | G-1 |
+| 4 | Yol geçişi | Açık bulunmadı: dosya adları sabittir, dışarıdan yol alınmaz |
+| 5 | İzinsiz dosya okuma ve yazma | G-2 |
+| 6 | Güvensiz ayrıştırma | Açık bulunmadı: TOML yalnızca düz veri türlerine okunur. Boyut sınırı G-3 |
+| 7 | Bellek güvenliği | G-5 |
+| 8 | Güvensiz süreç başlatma | NOT APPLICABLE |
+| 9 | Yerel yetki yükseltme | G-2 |
+| 10 | Kimlik doğrulamasız ağ arayüzü | NOT APPLICABLE |
+| 11 | SSRF, izinsiz ağ erişimi | NOT APPLICABLE |
+| 12 | Süreçler arası iletişim, adlandırılmış kanal | Kanal yok. Veri taşımayan bir mutex ve bir olay var, bkz. kalan riskler |
+| 13 | Yarış durumu, TOCTOU | G-2 |
+| 14 | Sembolik bağlantı, reparse point | G-2 |
+| 15 | Bağımlılık ve tedarik zinciri | G-6, bağımlılık bölümü |
+| 16 | Kurulum ve güncelleme | Kendini güncelleme yok. Kurulum programı G-1 ile denendi |
+| 17 | Geçici dosyalar | G-2 |
+| 18 | Hassas bilgi sızması | Açık bulunmadı: tuşlar yazılmaz; geçmişte ve yayın paketinde kişisel yol ya da anahtar yok |
+| 19 | Kimlik doğrulama, yetki atlatma | NOT APPLICABLE: hesap yok. Sözleşme ekranı denemeleri `tests/onay.rs` içinde |
+| 20 | TLS ve sertifika | NOT APPLICABLE |
+| 21 | Güvensiz girdi işleme | G-4 |
+| 22 | Hizmet dışı bırakma | G-3 |
+| 23 | Ayar ve izin zayıflıkları | G-7 |
+| 24 | Kalıcılık | Yalnızca kullanıcı isterse tek `Run` değeri; kaldırınca silinir (test edildi) |
 
 ## Bulunan açıklar
 
@@ -56,8 +70,8 @@ CVSS 3.1 değerleri tahmindir.
 
 - **Neden:** Tuş atarken listedeki bir oyuna geçilirse orada basılan ilk tuş atama sayılıyordu.
 - **Düzeltme:** Pencere değişince atama iptal edilir (`refresh_foreground`, [`src/hook.rs`](../../src/hook.rs)).
-- **Test:** Kod incelemesi; otomatik test yok, çünkü yayın derlemesi yazılımla üretilen tuşu almaz.
-- **Durum: FIXED BUT NOT FULLY VERIFIED**
+- **Test:** `leaving_the_window_cancels_key_capture`. Düzeltme geri alınınca test başarısız oluyor, düzeltmeyle geçiyor.
+- **Durum: FIXED AND VERIFIED**
 
 ### G-5 Onay penceresinde tanımsız davranış olasılığı — düşük
 
@@ -79,6 +93,27 @@ CVSS 3.1 değerleri tahmindir.
 - **Düzeltme:** Aşağıdaki GitHub ayarları.
 - **Test:** Ayarlar API'den geri okundu. Yıkıcı deneme yapılmadı.
 - **Durum: FIXED AND VERIFIED**
+
+## Testler ve sonuçları
+
+| Test | Sonuç |
+| --- | --- |
+| Birim testleri | 34 geçti |
+| Taşınabilir sürümde onay ve DLL testleri | 7 geçti |
+| Gerçek kurulum: eksik onay, ret, yarıda iptal, sessiz kurulum, kurulum, güncellemede ret, yeniden kurulum, kaldırma | Geçti (GitHub'ın boş Windows makinesi) |
+| Gerçek Windows girdi yolu, 500 hızlı geçiş | Geçti; takılı tuş yok, ortanca 0,6 ms |
+| Yayın dosyasının bellek, işlemci, ağ ölçümü | 11 MB gizli, 60 MB simgede, boşta %0-0,5 işlemci, 0 bağlantı |
+| `clippy`, `rustfmt`, CodeQL, `cargo-deny` | Uyarı ya da açık yok |
+| Yerel Defender taraması | Program ve kurulum dosyasında tehdit bulunmadı |
+
+Çalışma sırasında başarısız olup düzeltilenler:
+
+- İlk DLL önlemlerinden sonra `glu32.dll` hâlâ yükleniyordu; gecikmeli yükleme eklendi.
+- Kurulum testi iki kez başarısız oldu. İlki testin yanlış düğmeyi aramasıydı. İkincisi gerçek bir hataydı: onay sayfasından sonra "İptal" düğmesinin yazısı bozuk çıkıyordu.
+
+## İkinci inceleme
+
+Düzeltmelerden sonra kaynak kod, kurulum betiği, iş akışları ve GitHub ayarları ilk listeye bakılmadan yeniden okundu. G-5 bu sırada bulundu. Kurulum dosyası sahte DLL'lerle ayrıca denendi. Kritik ya da yüksek önemde açık kalan bir bulgu yok.
 
 ## Bağımlılıklar
 
@@ -111,3 +146,14 @@ Pull request kapalı olduğu için Dependabot güncelleme isteği açamaz. Onun 
 - DLL koruması tek bir bilgisayarda (AMD ekran kartı) ve GitHub'ın Windows makinesinde denendi.
 - Gerçek oyunlarla ve hile korumalarıyla deneme yapılmadı.
 - `accept-injected` test özelliği açık derlenen bir kopya, başka programların ürettiği tuşları da kabul eder. Yayın derlemesinde kapalıdır.
+
+## Yalnızca depo sahibinin yapabilecekleri
+
+- GitHub hesabında iki adımlı doğrulamayı ve kurulu GitHub Apps listesini kontrol etmek. Denetim bu iki bilgiye erişemedi.
+- Yayın dosyalarını VirusTotal'da taratmak; site insan doğrulaması istiyor.
+- Kod imzası için SignPath'e başvurmak.
+- Sözleşmeyi bir hukukçuya inceletmek.
+
+## Son değerlendirme
+
+Bu incelemede, yetkisiz birinin EasyPeek üzerinden bilgisayara uzaktan erişmesini, kod çalıştırmasını ya da yetki yükseltmesini sağlayan bilinen bir yol kalmadı. Programın ağ kodu olmaması en büyük saldırı alanını ortadan kaldırıyor. Tam doğrulanamayan iki konu var: gerçek bir UAC onayıyla yönetici olarak açma (G-2) ve ilk gerçek sürümün yayın işi (G-6). Bu sonuç bugünkü kod içindir; kesin güvenlik sözü değildir.

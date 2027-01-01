@@ -347,3 +347,36 @@ fn inject(strokes: &[Stroke]) -> bool {
     let n = strokes.len().min(2) as u32;
     unsafe { SendInput(n, buf.as_ptr(), size_of::<INPUT>() as i32) == n }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Test programının penceresi yoktur; öndeki pencere hep başkasınındır.
+    #[test]
+    fn leaving_the_window_cancels_key_capture() {
+        let (_cmd, rx) = channel();
+        let (tx, events) = channel();
+        let config = Config::default();
+        STATE.with(|s| {
+            *s.borrow_mut() = Some(State {
+                engine: Engine::new(&config.pairs),
+                config,
+                rx,
+                tx,
+                hook: null_mut(),
+                window: null_mut(),
+                exe: None,
+                own: true,
+                active: false,
+                capturing: true,
+                swallow: None,
+                blocked_reported: false,
+            })
+        });
+        refresh_foreground();
+        assert_eq!(with(|s| (s.own, s.capturing)), Some((false, false)));
+        assert!(events.try_iter().any(|e| matches!(e, Event::CaptureCancelled)));
+        assert!(with(|s| s.hook.is_null()).unwrap(), "başka programda klavye dinleniyor");
+    }
+}

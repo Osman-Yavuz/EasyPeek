@@ -1,9 +1,9 @@
 # EasyPeek Son Kullanıcı Lisans Sözleşmesi ve Risk Bildirimi
 
 Sözleşme sürümü: 1.0
-Yürürlük tarihi: [DOLDURULACAK: yürürlük tarihi]
-Yayıncı: [DOLDURULACAK: yayıncının adı veya unvanı]
-İletişim: [DOLDURULACAK: iletişim adresi]
+Yürürlük tarihi: 1 Ocak 2027
+Yayıncı: Bilinmeyen yayıncı (program imzasızdır, Windows da böyle gösterir)
+Proje sayfası: github.com/Osman-Yavuz/EasyPeek
 
 Kısaca: EasyPeek bastığın tuşları değiştirerek oyuna iletir. Bazı oyunlar bunu yasaklar. EasyPeek kullanman oyun hesabının geçici ya da kalıcı olarak kapatılmasına yol açabilir. Bu riski kabul etmiyorsan EasyPeek'i kurma ve kullanma.
 
@@ -101,7 +101,7 @@ EasyPeek'i istediğin zaman kaldırabilirsin. Kaldırdığında bu metin senin i
 
 ## 11. Uygulanacak hukuk ve yetki
 
-[DOLDURULACAK: uygulanacak hukuk ve yetkili mahkeme]
+Bu metne Türkiye Cumhuriyeti hukuku uygulanır. Yetkili mahkeme kanuna göre belirlenir.
 
 Tüketicinin kendi yerleşim yerindeki emredici koruma ve başvuru hakları saklıdır.
 

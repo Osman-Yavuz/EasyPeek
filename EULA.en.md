@@ -1,9 +1,9 @@
 # EasyPeek End User License Agreement and Risk Notice
 
 Agreement version: 1.0
-Effective date: [TO BE COMPLETED: effective date]
-Publisher: [TO BE COMPLETED: publisher's name or title]
-Contact: [TO BE COMPLETED: contact address]
+Effective date: 1 January 2027
+Publisher: Unknown publisher (the program is unsigned and Windows shows it this way)
+Project page: github.com/Osman-Yavuz/EasyPeek
 
 In short: EasyPeek changes the keys you press before the game receives them. Some games forbid this. Using EasyPeek may lead to your game account being suspended temporarily or closed permanently. If you do not accept this risk, do not install or use EasyPeek.
 
@@ -101,7 +101,7 @@ You can remove EasyPeek at any time. When you remove it, this text ends for you.
 
 ## 11. Governing law and jurisdiction
 
-[TO BE COMPLETED: governing law and competent court]
+This text is governed by the law of the Republic of Türkiye. The competent court is determined by law.
 
 The mandatory protection and remedies available to consumers at their own place of residence are reserved.
 
