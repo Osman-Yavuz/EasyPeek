@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 0.1.2 (1 Ocak 2027)
+
+- Açılışta yeni sürüm kontrolü. Yeni sürüm varsa pencerede bir kutu çıkar, "İndir" kurulum dosyasını tarayıcında GitHub'dan indirir. Kendiliğinden hiçbir şey inmez; kontrol pencereden kapatılabilir.
+- Kurulum, aynı klasördeki eski EasyPeek kurulum dosyalarını siler. Kutunun işaretini kaldırırsan silmez.
+- Sözleşme sürümü 1.1: gizlilik maddesi GitHub bağlantısını anlatıyor. Güncellerken yeniden onay istenir.
+
 ## 0.1.1 (1 Ocak 2027)
 
 - Ban riski uyarısı artık eklenen her oyunda çıkıyor. Önceden yalnızca kuralı bilinen oyunlarda çıkıyordu, diğerleri uyarısız ekleniyordu.

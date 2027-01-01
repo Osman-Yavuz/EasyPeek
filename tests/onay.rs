@@ -3,7 +3,7 @@
 //! Taşınabilir sürüm testleri her yerde çalışır; ayarlar geçici bir klasöre gider.
 //! Kurulum testleri kullanıcı hesabına gerçekten kurulum yapar. Bu yüzden yalnızca
 //! boş bir makinede (GitHub Actions) ve açıkça istenince çalışır:
-//!   EASYPEEK_KURULUM=<kurulum.exe> cargo test --test onay -- --ignored
+//!   EASYPEEK_KURULUM=<kurulum.exe> EASYPEEK_ESKI_KURULUM=<eski kurulum.exe> cargo test --test onay -- --ignored
 #![cfg(windows)]
 
 use easypeek::consent::{self, EULA_VERSION, Lang, Record};
@@ -406,6 +406,7 @@ fn dlls_next_to_the_program_are_ignored() {
 
 const UNINSTALL: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{A6B0B1F2-6B0C-4C5B-9B52-6D1B1E7E5A41}_is1";
 const NEXT: [&str; 2] = ["Kur$", "Install$"];
+const TASKS: [&str; 2] = ["Sonraki >$", "Next >$"];
 const FINISH: [&str; 2] = ["Bitti$", "Finish$"];
 const CANCEL: [&str; 2] = ["İptal$", "Cancel$"];
 
@@ -418,6 +419,10 @@ fn kill(pid: u32) {
 }
 
 struct Setup(Child);
+
+fn given(var: &str) -> PathBuf {
+    PathBuf::from(std::env::var(var).unwrap_or_else(|_| panic!("{var} gerekli")))
+}
 
 /// Kurulumun bilgisayarda bırakabileceği her şey.
 #[derive(Debug, PartialEq)]
@@ -485,7 +490,9 @@ fn untouched(clean: &Trace, what: &str) {
 
 impl Setup {
     fn start(args: &[&str]) -> Self {
-        let exe = std::env::var("EASYPEEK_KURULUM").expect("EASYPEEK_KURULUM gerekli");
+        Self::run(&given("EASYPEEK_KURULUM"), args)
+    }
+    fn run(exe: &Path, args: &[&str]) -> Self {
         assert!(std::env::var("CI").is_ok(), "yalnızca boş bir test makinesinde çalıştır");
         // Dil sorusu açılmasın; onay sayfası bundan etkilenmez.
         Setup(Command::new(exe).arg("/LANG=tr").args(args).spawn().unwrap())
@@ -529,11 +536,17 @@ impl Setup {
         assert_ne!(self.end(), 0);
     }
     fn install(&mut self) {
+        self.accept();
+        self.finish();
+    }
+    fn accept(&mut self) {
         let w = self.page(&ACCEPT);
         click(w, &READ);
         click(w, &RISK);
         assert!(enabled(w, &ACCEPT));
         click(w, &ACCEPT);
+    }
+    fn finish(&mut self) {
         click(self.page(&NEXT), &NEXT);
         let w = self.page(&FINISH);
         click(w, &FINISH);
@@ -648,4 +661,56 @@ fn the_installer_needs_consent_and_leaves_no_trace_without_it() {
     assert!(!after.shortcut && after.uninstall.is_none());
     assert_eq!(after.autostart, None);
     assert_eq!(after.settings.len(), 1, "{after:?}");
+
+    updates_from_the_previous_release();
+}
+
+/// Yayınlanmış eski sürümden gerçek güncelleme: program yenilenir, ayarlar harfi harfine
+/// kalır, yandaki eski kurulum dosyaları silinir, başka hiçbir dosyaya dokunulmaz.
+fn updates_from_the_previous_release() {
+    let (old, new) = (given("EASYPEEK_ESKI_KURULUM"), given("EASYPEEK_KURULUM"));
+    let dir = Portable::folder("indirilenler");
+    let put = |from: &Path, to: &str| {
+        fs::copy(from, dir.join(to)).unwrap();
+        dir.join(to)
+    };
+    let first = put(&old, "EasyPeek-Kurulum-x64.exe");
+    Setup::run(&first, &[]).install();
+    let app = known("LOCALAPPDATA").join(r"Programs\EasyPeek\EasyPeek.exe");
+    let before = fs::read(&app).unwrap();
+    let settings = known("APPDATA").join(r"EasyPeek\easypeek.toml");
+    let mine = "close_to_tray = false\ngames = [\"oyun.exe\"]\n\n[[pairs]]\na = 30\nb = 32\nmode = \"neutral\"\n";
+    fs::write(&settings, mine).unwrap();
+
+    put(&old, "EasyPeek-Kurulum-x64(1).exe");
+    for other in ["EasyPeek-Kurulum-x64 yedek.exe", "EasyPeek-Kurulum-x64 (a).exe", "baska.exe"] {
+        put(&old, other);
+    }
+    put(&new, "EasyPeek-Kurulum-x64 (3).exe");
+    fs::write(dir.join("EasyPeek-Kurulum-x64 (4).exe"), "sürümü yok").unwrap();
+    let latest = put(&new, "EasyPeek-Kurulum-x64 (2).exe");
+    let all = files(&dir);
+
+    // Reddedilirse eski kurulum dosyaları da durur.
+    Setup::run(&latest, &[]).reject();
+    assert_eq!(files(&dir), all);
+
+    // Kutunun işareti kaldırılırsa hiçbir dosya silinmez.
+    let mut s = Setup::run(&latest, &["/MERGETASKS=!eskiler"]);
+    s.accept();
+    click(s.page(&TASKS), &TASKS);
+    s.finish();
+    assert_eq!(files(&dir), all);
+    assert_ne!(fs::read(&app).unwrap(), before, "program yenilenmedi");
+    assert_eq!(fs::read_to_string(&settings).unwrap(), mine);
+
+    let mut s = Setup::run(&latest, &["/MERGETASKS=eskiler"]);
+    s.accept();
+    click(s.page(&TASKS), &TASKS);
+    s.finish();
+    let gone = [first, dir.join("EasyPeek-Kurulum-x64(1).exe")];
+    let left: Vec<_> = all.into_iter().filter(|p| !gone.contains(p)).collect();
+    assert_eq!(files(&dir), left);
+    assert_eq!(fs::read_to_string(&settings).unwrap(), mine);
+    assert!(consent::given(&settings.with_file_name(consent::FILE)));
 }

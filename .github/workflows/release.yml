@@ -27,9 +27,15 @@ jobs:
           cargo build --release --locked \
             --config "build.rustflags=['--remap-path-prefix=${GITHUB_WORKSPACE//\\//}=.','--remap-path-prefix=$GITHUB_WORKSPACE=.','--remap-path-prefix=$USERPROFILE=~']"
       - run: ./installer/derle.ps1 -Exe target/release/EasyPeek.exe -Version $env:GITHUB_REF_NAME.Substring(1)
+      # Gerçek güncelleme denemesi için yayınlanmış eski sürüm; özeti sabittir.
+      - shell: bash
+        run: |
+          curl -fsSL --retry 3 -o eski-kurulum.exe https://github.com/Osman-Yavuz/EasyPeek/releases/download/v0.1.1/EasyPeek-Kurulum-x64.exe
+          echo "1ccd86afba548fda48aabdc1baed82e07cf06d97efc73210f3107abd677ae135 *eski-kurulum.exe" | sha256sum -c
       - run: cargo test --locked --test onay -- --ignored --nocapture
         env:
           EASYPEEK_KURULUM: target\kurulum\EasyPeek-Kurulum-x64.exe
+          EASYPEEK_ESKI_KURULUM: eski-kurulum.exe
       - name: Paketle
         shell: bash
         env:

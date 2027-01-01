@@ -6,4 +6,5 @@ pub mod hook;
 pub mod icon;
 pub mod rules;
 pub mod ui;
+pub mod update;
 pub mod win;

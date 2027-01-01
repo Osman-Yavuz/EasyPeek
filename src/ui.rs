@@ -4,7 +4,7 @@ use crate::config::Config;
 use crate::engine::{Key, Mode, Pair};
 use crate::hook::{Cmd, Event, Handle, PairState};
 use crate::rules::{self, Level};
-use crate::{icon, win};
+use crate::{icon, update, win};
 use eframe::egui::{self, *};
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -30,6 +30,7 @@ const TRACE: Duration = Duration::from_secs(4);
 /// Ana thread'e gelen her şey tek kuyruktan geçer; pencere açık olsa da olmasa da.
 pub enum Msg {
     Hook(Event),
+    Update(update::Version),
     Show,
     Quit,
 }
@@ -91,6 +92,8 @@ struct App {
     adding: bool,
     /// Kuralı onay bekleyen oyun.
     pending: Option<String>,
+    /// Yeni sürümün adı; indirmesi başlatıldıysa ikinci alan doğru.
+    update: Option<(String, bool)>,
     notice: Option<String>,
 }
 
@@ -236,6 +239,15 @@ impl App {
         if !s.read_only {
             win::refresh_autostart();
         }
+        // Yönetici olarak açıldıysa sorulmaz: indirme düğmesi tarayıcıyı da yönetici açardı.
+        if s.config.check_updates && !s.read_only {
+            let to = inbox.clone();
+            std::thread::spawn(move || {
+                if let Some(v) = update::check() {
+                    to.send(Msg::Update(v));
+                }
+            });
+        }
 
         App {
             notice: s.error.map(|e| {
@@ -266,6 +278,7 @@ impl App {
             programs: vec![],
             adding: false,
             pending: None,
+            update: None,
         }
     }
 
@@ -273,6 +286,7 @@ impl App {
         while let Ok(m) = self.rx.try_recv() {
             match m {
                 Msg::Hook(e) => self.on_event(e),
+                Msg::Update([a, b, c]) => self.update = Some((format!("v{a}.{b}.{c}"), false)),
                 Msg::Show => self.show = true,
                 Msg::Quit => self.quit = true,
             }
@@ -574,6 +588,50 @@ impl App {
         changed
     }
 
+    fn update_box(&mut self, ui: &mut Ui) {
+        let Some((version, started)) = self.update.clone() else { return };
+        let frame = Frame::new()
+            .fill(CAP)
+            .stroke(Stroke::new(1.0, SIDE[0]))
+            .corner_radius(6)
+            .inner_margin(Margin::symmetric(14, 10));
+        frame.show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            if started {
+                ui.label(format!("{version} tarayıcında iniyor"));
+                ui.label(
+                    RichText::new("İnince EasyPeek'ten çık ve dosyayı aç. Ayarların kalır.")
+                        .color(MUTED),
+                );
+            } else {
+                ui.label(format!("Yeni sürüm var: {version}"));
+                ui.label(
+                    RichText::new("Kurulum dosyası GitHub'dan iner. Ayarların kalır.").color(MUTED),
+                );
+            }
+            ui.horizontal(|ui| {
+                if started {
+                    if ui.button("EasyPeek'ten çık").clicked() {
+                        self.quit = true;
+                    }
+                } else if ui.button("İndir").clicked() {
+                    if update::open_download() {
+                        self.update = Some((version, true));
+                    } else {
+                        self.notice = Some(
+                            "Tarayıcı açılamadı. Yeni sürümü github.com/Osman-Yavuz/EasyPeek \
+                             adresinden indir."
+                                .into(),
+                        );
+                    }
+                }
+                if ui.button("Sonra").clicked() {
+                    self.update = None;
+                }
+            });
+        });
+    }
+
     fn games(&mut self, ui: &mut Ui) -> bool {
         let mut changed = false;
         ui.heading("Oyunlar");
@@ -677,6 +735,7 @@ impl eframe::App for View<'_> {
             ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
                 inner.show(ui, |ui| {
                     app.header(ui);
+                    app.update_box(ui);
                     if let Some(n) = app.notice.clone() {
                         ui.horizontal_wrapped(|ui| {
                             ui.label(RichText::new(n).color(WARN));
@@ -704,6 +763,12 @@ impl eframe::App for View<'_> {
                         .checkbox(
                             &mut app.config.close_to_tray,
                             "Pencereyi kapatınca sağ altta çalışmaya devam et",
+                        )
+                        .changed();
+                    changed |= ui
+                        .checkbox(
+                            &mut app.config.check_updates,
+                            "Açılışta yeni sürüm var mı diye GitHub'a bak",
                         )
                         .changed();
                     let mut auto = app.autostart;

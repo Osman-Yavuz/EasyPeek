@@ -18,6 +18,8 @@ pub struct Config {
     #[serde(skip)]
     pub enabled: bool,
     pub close_to_tray: bool,
+    /// Açılışta GitHub'a yeni sürüm sorulsun mu?
+    pub check_updates: bool,
     /// Yalnızca bu programlarda çalışır. Boşsa hiçbir yerde çalışmaz.
     pub games: Vec<String>,
     pub pairs: Vec<Pair>,
@@ -28,6 +30,7 @@ impl Default for Config {
         Config {
             enabled: false,
             close_to_tray: true,
+            check_updates: true,
             games: vec![],
             pairs: vec![
                 Pair { a: 0x1E, b: 0x20, mode: Mode::LastWins },
@@ -242,6 +245,16 @@ mod tests {
         assert_eq!(location(&exe, Some(&data)), data.join("EasyPeek").join(FILE));
         fs::write(exe.join(FILE), "").unwrap();
         assert_eq!(location(&exe, Some(&data)), exe.join(FILE));
+    }
+
+    #[test]
+    fn settings_of_an_older_version_keep_working() {
+        let old = "close_to_tray = false\ngames = [\"oyun.exe\"]\n\n[[pairs]]\na = 30\nb = 32\nmode = \"neutral\"\n";
+        let c = Config::parse(old).unwrap();
+        assert!(c.check_updates);
+        assert!(!c.close_to_tray);
+        assert_eq!((c.games, c.pairs.len()), (vec!["oyun.exe".to_string()], 1));
+        assert!(!Config::parse("check_updates = false").unwrap().check_updates);
     }
 
     #[test]

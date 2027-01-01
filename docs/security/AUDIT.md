@@ -8,7 +8,7 @@ Tek süreç, yönetici yetkisi yok. Girdiler: klavye olayları, ayar ve onay dos
 
 | # | Alan | Sonuç |
 | --- | --- | --- |
-| 1 | Uzaktan kod çalıştırma | NOT APPLICABLE: ağ kodu yok, çalışırken 0 bağlantı ölçüldü |
+| 1 | Uzaktan kod çalıştırma | v0.1.1'e kadar ağ kodu yoktu (0 bağlantı ölçüldü). v0.1.2'den beri açılışta GitHub'a tek istek var: cevap 256 karakterle sınırlı, yalnızca `1.2.3` biçimindeki sürüm okunur, hiçbir şey indirilmez ya da çalıştırılmaz ([`update.rs`](../../src/update.rs)) |
 | 2 | Komut ve argüman ekleme | NOT APPLICABLE: program başka süreç başlatmaz; tek argüman `--gizli` |
 | 3 | DLL arama yolu | G-1 |
 | 4 | Yol geçişi | Açık bulunmadı: dosya adları sabittir, dışarıdan yol alınmaz |
@@ -18,12 +18,12 @@ Tek süreç, yönetici yetkisi yok. Girdiler: klavye olayları, ayar ve onay dos
 | 8 | Güvensiz süreç başlatma | NOT APPLICABLE |
 | 9 | Yerel yetki yükseltme | G-2 |
 | 10 | Kimlik doğrulamasız ağ arayüzü | NOT APPLICABLE |
-| 11 | SSRF, izinsiz ağ erişimi | NOT APPLICABLE |
+| 11 | SSRF, izinsiz ağ erişimi | Adres programda sabit, yönlendirme izlenmez, kullanıcı kapatabilir |
 | 12 | Süreçler arası iletişim, adlandırılmış kanal | Kanal yok. Veri taşımayan bir mutex ve bir olay var, bkz. kalan riskler |
 | 13 | Yarış durumu, TOCTOU | G-2 |
 | 14 | Sembolik bağlantı, reparse point | G-2 |
 | 15 | Bağımlılık ve tedarik zinciri | G-6, bağımlılık bölümü |
-| 16 | Kurulum ve güncelleme | Kendini güncelleme yok. Kurulum programı G-1 ile denendi |
+| 16 | Kurulum ve güncelleme | Kendini güncelleme yok. v0.1.2'den beri yalnızca yeni sürüm haber verilir; indirme adresi programda sabittir, cevaptan yalnızca sürüm numarası okunur. Kurulum programı G-1 ile denendi |
 | 17 | Geçici dosyalar | G-2 |
 | 18 | Hassas bilgi sızması | Açık bulunmadı: tuşlar yazılmaz; geçmişte ve yayın paketinde kişisel yol ya da anahtar yok |
 | 19 | Kimlik doğrulama, yetki atlatma | NOT APPLICABLE: hesap yok. Sözleşme ekranı denemeleri `tests/onay.rs` içinde |

@@ -25,10 +25,10 @@ Kod: `agreed` ([`src/main.rs`](../../src/main.rs)), [`src/consent.rs`](../../src
 `%APPDATA%\EasyPeek\kabul.toml`:
 
 ```toml
-eula_version = "1.0"
+eula_version = "1.1"
 eula_sha256 = "..."
 accepted_utc = "2027-01-01T09:30:00Z"
-easypeek_version = "0.1.0"
+easypeek_version = "0.1.2"
 mechanism = 1
 ```
 

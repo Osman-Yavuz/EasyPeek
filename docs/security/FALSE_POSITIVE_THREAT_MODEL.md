@@ -11,8 +11,10 @@ Klavye dinleyen, tuş gönderen, yeni ve imzasız bir program, davranışıyla c
 | Kendini yönetici olarak açma | Yetki yükseltme | **Kaldırıldı** | |
 | Program klasöründen DLL yükleme | DLL yan yükleme | **Kapatıldı** | [`build.rs`](../../build.rs), [`main.rs`](../../src/main.rs) |
 | LTO, sembol silme, paketleyici | Gizleme izlenimi | Kapalı; paketleyici kullanılmaz | [`Cargo.toml`](../../Cargo.toml) |
+| Açılışta ağ bağlantısı | Uzaktan komut alma | Yalnızca `github.com`'a tek istek; cevaptan yalnızca sürüm numarası okunur, hiçbir şey indirilmez ya da çalıştırılmaz. Kapatılabilir. | [`update.rs`](../../src/update.rs) |
+| Kurulumun dosya silmesi | İz silme | Yalnızca aynı klasördeki daha eski EasyPeek kurulum dosyaları; adları ekranda yazar, kutusu kaldırılabilir | `FindOldSetups` ([`EasyPeek.iss`](../../installer/EasyPeek.iss)) |
 
-Ağ bağlantısı, sürücü, hizmet, zamanlanmış görev, kendini güncelleme ve başka süreçlerin belleğine erişim yoktur.
+Sürücü, hizmet, zamanlanmış görev, kendini güncelleme ve başka süreçlerin belleğine erişim yoktur.
 
 ## Tarama sonuçları
 

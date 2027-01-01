@@ -6,6 +6,7 @@
 | --- | --- |
 | `src/engine.rs` | Karar verir. Windows'u bilmez, bu yüzden tamamı test edilebilir. |
 | `src/hook.rs` | Klavye kancası. Motorla birlikte kendi thread'inde yaşar. |
+| `src/update.rs` | Açılışta GitHub'dan son sürüm numarasını okur. Programın tek ağ bağlantısı. |
 | `src/config.rs` | Ayarlar, güvenli kayıt ve hangi programda çalışılacağı. |
 | `src/rules.rs` | Oyunların kuralları. Kaynaklar [ban rehberinde](ban-rehberi.md). |
 | `src/ui.rs` | Pencere ve bildirim alanı simgesi. |

@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 pub const FILE: &str = "kabul.toml";
 /// Metinlerin içindeki "Sözleşme sürümü" ile aynı olmalı.
-pub const EULA_VERSION: &str = "1.0";
+pub const EULA_VERSION: &str = "1.1";
 /// Onay ekranının kendisi önemli ölçüde değişirse artırılır.
 const MECHANISM: u32 = 1;
 

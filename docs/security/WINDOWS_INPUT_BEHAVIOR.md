@@ -24,7 +24,7 @@ Windows, zaman aşımına uğrayan kancayı haber vermeden kaldırabilir. Bu yü
 | Gizli başlangıç | 11 MB bellek, işlemci %0,00 |
 | Pencere açıkken | 97 MB bellek |
 | Pencere kapatılınca, simgede | 60 MB bellek, işlemci %0,00 |
-| Ağ bağlantısı | 0 |
+| Ağ bağlantısı | 0 (v0.1.1 ve öncesi). v0.1.2'den beri açılışta GitHub'a tek sürüm sorusu gider. |
 
 Tuşlar testte yazılımla üretildi (`accept-injected` test derlemesi, F13/F14). Yayınlanan sürümde bu özellik kapalıdır.
 

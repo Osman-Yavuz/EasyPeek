@@ -21,10 +21,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: cargo build --release --locked
-      - run: ./installer/derle.ps1 -Exe target/release/EasyPeek.exe -Version 0.0.1
+      - run: ./installer/derle.ps1 -Exe target/release/EasyPeek.exe -Version (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
+      # Gerçek güncelleme denemesi için yayınlanmış eski sürüm; özeti sabittir.
+      - shell: bash
+        run: |
+          curl -fsSL --retry 3 -o eski-kurulum.exe https://github.com/Osman-Yavuz/EasyPeek/releases/download/v0.1.1/EasyPeek-Kurulum-x64.exe
+          echo "1ccd86afba548fda48aabdc1baed82e07cf06d97efc73210f3107abd677ae135 *eski-kurulum.exe" | sha256sum -c
       - run: cargo test --locked --test onay -- --ignored --nocapture
         env:
           EASYPEEK_KURULUM: target\kurulum\EasyPeek-Kurulum-x64.exe
+          EASYPEEK_ESKI_KURULUM: eski-kurulum.exe
   bagimliliklar:
     runs-on: ubuntu-latest
     steps:

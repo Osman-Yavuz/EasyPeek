@@ -1,5 +1,5 @@
 ; EasyPeek kurulum programı. Derleme:
-;   ISCC /DExe=target\release\EasyPeek.exe /DVersion=0.1.0 installer\EasyPeek.iss
+;   ISCC /DExe=target\release\EasyPeek.exe /DVersion=0.1.2 installer\EasyPeek.iss
 ; Yönetici yetkisi istemez, sürücü veya hizmet kurmaz, ağa bağlanmaz.
 #ifndef Exe
   #error /DExe=<EasyPeek.exe yolu> gerekli
@@ -9,7 +9,7 @@
 #endif
 ; src/consent.rs içindeki EULA_VERSION ve MECHANISM ile aynı olmalı. Farklı olursa
 ; program kurulumun yazdığı onayı tanımaz; tests/onay.rs bunu yakalar.
-#define EulaVersion "1.0"
+#define EulaVersion "1.1"
 #define Mechanism "1"
 
 [Setup]
@@ -63,8 +63,14 @@ tr.RejectedUpdate=Yeni sözleşmeyi kabul etmedin, güncelleme iptal edildi. Kur
 en.RejectedUpdate=You did not accept the new agreement, so the update was cancelled. Your installed EasyPeek and settings are unchanged.
 tr.Silent=EasyPeek sessiz kurulamaz: sözleşmeyi ekranda okuyup kabul etmen gerekir. Hiçbir şey kurulmadı.
 en.Silent=EasyPeek cannot be installed silently: you must read and accept the agreement on screen. Nothing was installed.
+tr.OldSetups=Eski kurulum dosyalarını sil:
+en.OldSetups=Delete old setup files:
 tr.Settings=EasyPeek ayarların da silinsin mi?
 en.Settings=Do you also want to delete your EasyPeek settings?
+
+[Tasks]
+; Yalnızca bu dosyanın yanında daha eski bir kurulum dosyası varsa görünür ve işaretli gelir.
+Name: "eskiler"; Description: "{cm:OldSetups} {code:OldSetups}"; Check: HasOldSetups
 
 [Files]
 ; Metinler GitHub'dakiyle aynı dosyadır, programa gömülü olan da budur.
@@ -96,6 +102,65 @@ var
 
 procedure GetSystemTime(var T: TUtc);
   external 'GetSystemTime@kernel32.dll stdcall';
+
+{ Tarayıcının verdiği adlar: EasyPeek-Kurulum-x64.exe, "... (1).exe" ya da "...(1).exe". }
+function IsSetupName(Name: String): Boolean;
+var
+  Middle: String;
+  I: Integer;
+begin
+  Name := Lowercase(Name);
+  Result := (Pos('easypeek-kurulum-x64', Name) = 1) and (ExtractFileExt(Name) = '.exe');
+  if not Result then
+    exit;
+  Middle := Trim(Copy(Name, 21, Length(Name) - 24));
+  if Middle = '' then
+    exit;
+  Result := (Length(Middle) > 2) and (Middle[1] = '(') and (Middle[Length(Middle)] = ')');
+  for I := 2 to Length(Middle) - 1 do
+    if (Middle[I] < '0') or (Middle[I] > '9') then
+      Result := False;
+end;
+
+{ Bu kurulumun yanındaki daha eski kurulum dosyaları. Başka klasöre bakılmaz; adı ya da
+  sürümü uymayan dosya listeye girmez. Remove doğruysa bulunanlar silinir. }
+function FindOldSetups(Remove: Boolean): String;
+var
+  F: TFindRec;
+  Dir: String;
+  Mine, Other: Int64;
+begin
+  Result := '';
+  Dir := ExpandConstant('{src}\');
+  if not StrToVersion('{#Version}', Mine) then
+    exit;
+  if FindFirst(Dir + 'EasyPeek-Kurulum-x64*.exe', F) then
+  try
+    repeat
+      if (F.Attributes and FILE_ATTRIBUTE_DIRECTORY = 0) and IsSetupName(F.Name) and
+        (CompareText(Dir + F.Name, ExpandConstant('{srcexe}')) <> 0) and
+        GetPackedVersion(Dir + F.Name, Other) and (ComparePackedVersion(Other, Mine) < 0) then begin
+        if Result <> '' then
+          Result := Result + ', ';
+        Result := Result + F.Name;
+        if Remove and not DeleteFile(Dir + F.Name) then
+          Log('Eski kurulum dosyası silinemedi: ' + F.Name);
+      end;
+    until not FindNext(F);
+  finally
+    FindClose(F);
+  end;
+end;
+
+function OldSetups(Param: String): String;
+begin
+  Result := FindOldSetups(False);
+end;
+
+function HasOldSetups: Boolean;
+begin
+  Result := FindOldSetups(False) <> '';
+end;
 
 { Onay ekranda verilir. Sessiz kurulumda ekran yoktur, bu yüzden kurulum da yoktur. }
 function InitializeSetup: Boolean;
@@ -232,6 +297,8 @@ begin
     'easypeek_version = "{#Version}"' + #10 +
     'mechanism = {#Mechanism}' + #10, False) then
     Log('Onay kaydedilemedi; program ilk açılışta yeniden soracak.');
+  if WizardIsTaskSelected('eskiler') then
+    FindOldSetups(True);
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

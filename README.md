@@ -58,6 +58,8 @@ Windows 10 ve 11 (64 bit) içindir.
 
 **Ayarların kalıcıdır.** Yalnızca açık/kapalı durumu saklanmaz, program hep kapalı başlar. Ayarlar `%APPDATA%\EasyPeek\easypeek.toml` dosyasında durur; programı kapatman, taşıman ya da güncellemen onları silmez. Ayarları programla birlikte taşımak istersen (USB bellek gibi) `EasyPeek.exe` dosyasının yanına boş bir `easypeek.toml` koy.
 
+**Güncelleme:** Yeni sürüm çıkınca EasyPeek penceresinde bir kutu görünür. "İndir" deyince kurulum dosyası tarayıcında GitHub'dan iner; EasyPeek'ten çık ve dosyayı aç. Kurulum eski programın yerine geçer ve aynı klasördeki eski kurulum dosyalarını siler (istemezsen kutunun işaretini kaldır). Hiçbir şey kendiliğinden inmez ve kurulmaz. Taşınabilir sürümü kullanıyorsan yeni zip dosyasını kendin indir.
+
 **Kaldırmak için** kurulum programını kullandıysan Windows Ayarlar > Uygulamalar bölümünden kaldır. Taşınabilir sürümde "Windows açılınca başlat" ayarını kapat, sağ alttaki simgeden çık, programın klasörünü ve `%APPDATA%\EasyPeek` klasörünü sil.
 
 ## Kurallar
@@ -75,7 +77,7 @@ Windows 10 ve 11 (64 bit) içindir.
 
 Bu program klavyeni dinler. Bu yüzden söze değil, kontrol edebileceğin şeylere bak:
 
-- **Ağ yok:** Programın kendi kodunda ağ bağlantısı kuran hiçbir çağrı yok. Güncelleme kontrolü ve telemetri de yok.
+- **Tek ağ bağlantısı:** Program her açılışta GitHub'a yeni sürüm olup olmadığını sorar. Başka hiçbir yere bağlanmaz, telemetri yoktur. Bu kısmın tamamı [`src/update.rs`](src/update.rs). Pencereden kapatabilirsin.
 - **Kayıt yok:** Bastığın tuşlar diske yazılmaz. Yazılanlar ayar dosyan `easypeek.toml` (bozulursa `easypeek.bozuk.toml` adıyla saklanır) ve sözleşme onayın `kabul.toml`. "Windows açılınca başlat" dersen bir kayıt defteri değeri eklenir.
 - **Gerekmedikçe dinlemez:** Klavye kancası yalnızca listendeki bir oyun ya da EasyPeek penceresi öndeyken kurulur. Başka programlarda klavyen hiç dinlenmez.
 - **Kısa kod:** Klavyeyi dinleyen kısmın tamamı [`src/hook.rs`](src/hook.rs), karar veren kısım [`src/engine.rs`](src/engine.rs).

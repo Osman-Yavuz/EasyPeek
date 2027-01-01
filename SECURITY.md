@@ -30,6 +30,6 @@ Doğrulama geçmezse dosyayı çalıştırma, sil ve bildir. Geçerse antivirüs
 
 Bunların hiçbiri sözleşmeyi kabul etmenden önce olmaz.
 
-Oyunların belleğine veya dosyalarına erişmez, sürücü kurmaz, kendi kodunda ağ bağlantısı açmaz, kendini yönetici yetkisiyle yeniden başlatmaz. Sen yönetici olarak açarsan ayar dosyalarına yazmaz.
+Oyunların belleğine veya dosyalarına erişmez, sürücü kurmaz, açılışta GitHub'a son sürümü sormak dışında ağ bağlantısı açmaz, güncellemeyi kendiliğinden indirmez, kendini yönetici yetkisiyle yeniden başlatmaz. Sen yönetici olarak açarsan ayar dosyalarına yazmaz.
 
 Son denetim: [docs/security/AUDIT.md](docs/security/AUDIT.md)

@@ -1,6 +1,6 @@
 # EasyPeek End User License Agreement and Risk Notice
 
-Agreement version: 1.0
+Agreement version: 1.1
 Effective date: 1 January 2027
 Publisher: Unknown publisher (the program is unsigned and Windows shows it this way)
 Project page: github.com/Osman-Yavuz/EasyPeek
@@ -89,7 +89,11 @@ Bans, restrictions and similar decisions are made by game companies, platforms a
 
 ## 8. Privacy
 
-EasyPeek makes no network connection and sends no information to the publisher. Your acceptance is kept only on your own computer, in a small file. Details are in the privacy notice, which is not part of this agreement: github.com/Osman-Yavuz/EasyPeek/blob/main/docs/legal/PRIVACY.md
+8.1. EasyPeek sends no information to the publisher.
+
+8.2. Each time it starts, EasyPeek connects to GitHub to find out whether there is a new version. GitHub then sees your IP address, as any website does. You can turn this check off in the program window. A new version is never downloaded or installed by itself.
+
+8.3. Your acceptance is kept only on your own computer, in a small file. Details are in the privacy notice, which is not part of this agreement: github.com/Osman-Yavuz/EasyPeek/blob/main/docs/legal/PRIVACY.md
 
 ## 9. Changes to this text
 

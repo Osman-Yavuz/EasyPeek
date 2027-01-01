@@ -1,6 +1,6 @@
 # EasyPeek Son Kullanıcı Lisans Sözleşmesi ve Risk Bildirimi
 
-Sözleşme sürümü: 1.0
+Sözleşme sürümü: 1.1
 Yürürlük tarihi: 1 Ocak 2027
 Yayıncı: Bilinmeyen yayıncı (program imzasızdır, Windows da böyle gösterir)
 Proje sayfası: github.com/Osman-Yavuz/EasyPeek
@@ -89,7 +89,11 @@ Ban, kısıtlama ve benzeri kararları oyun şirketleri, platformlar ve hile kor
 
 ## 8. Gizlilik
 
-EasyPeek ağ bağlantısı kurmaz ve yayıncıya hiçbir bilgi göndermez. Kabulün, yalnızca kendi bilgisayarında, küçük bir dosyada tutulur. Ayrıntılar bu sözleşmenin parçası olmayan gizlilik açıklamasındadır: github.com/Osman-Yavuz/EasyPeek/blob/main/docs/legal/PRIVACY.md
+8.1. EasyPeek yayıncıya hiçbir bilgi göndermez.
+
+8.2. EasyPeek her açılışta yeni sürüm olup olmadığını öğrenmek için GitHub'a bağlanır. GitHub bu sırada, her web sitesi gibi, IP adresini görür. Bu kontrolü programın penceresinden kapatabilirsin. Yeni sürüm kendiliğinden inmez ve kurulmaz.
+
+8.3. Kabulün, yalnızca kendi bilgisayarında, küçük bir dosyada tutulur. Ayrıntılar bu sözleşmenin parçası olmayan gizlilik açıklamasındadır: github.com/Osman-Yavuz/EasyPeek/blob/main/docs/legal/PRIVACY.md
 
 ## 9. Metnin değişmesi
 
