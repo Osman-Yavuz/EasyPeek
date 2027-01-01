@@ -120,6 +120,7 @@ Düzeltmelerden sonra kaynak kod, kurulum betiği, iş akışları ve GitHub aya
 - 327 paket kilit dosyasında; Windows derlemesine bunların yaklaşık yarısı girer.
 - `cargo-deny`: Windows hedefi için bilinen açık yok, lisans ve kaynak kuralları geçiyor.
 - RUSTSEC-2026-0370, 0371 ve 0372 (`zvariant`, `zbus_names`, `zvariant_derive`: bakımı bırakılmış) kilit dosyasında görünür ama yalnızca Linux içindir, Windows programına girmez. **NOT APPLICABLE**
+- RUSTSEC-2026-0752 (`zbus`, hizmet kilitlenmesi, 31 Aralık 2026) da yalnızca Linux içindir. Yine de kilit dosyası düzeltilmiş 5.19.3 sürümüne geçirildi; Windows derlemesine giren kütüphaneler değişmedi. **NOT APPLICABLE**
 - Git geçmişinin tamamında bilinen anahtar ve parola biçimleri arandı, bulunmadı.
 
 ## GitHub ayarları

@@ -6,6 +6,10 @@ Güvenlik açığını herkese açık issue olarak yazma. [Buradan özel olarak 
 
 Yalnızca en son sürüm desteklenir.
 
+Açığı, düzeltme yayınlanana kadar gizli tut. Düzeltmeden sonra ayrıntılar bir güvenlik duyurusuyla açıklanır.
+
+*In English: please report a vulnerability privately through [this form](https://github.com/Osman-Yavuz/EasyPeek/security/advisories/new), not as a public issue. Keep it private until a fix is released; public disclosure follows in a security advisory. Only the latest version is supported.*
+
 ## Antivirüs uyarısı görürsen
 
 Klavye dinleyen, yeni ve imzasız programlar bazı antivirüslerde yanlış alarm verebilir. Önce dosyanın buradan geldiğini doğrula:
