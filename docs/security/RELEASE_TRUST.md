@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Derleme yalnızca GitHub Actions'ta | Var | [`release.yml`](../../.github/workflows/release.yml) |
 | Derleme ve testler yazma yetkisi olmadan çalışır; yazan iş depodaki kodu çalıştırmaz | Var | `derle` ve `yayinla` işleri |
-| Köken belgesi (attestation) | Var, ilk sürümle birlikte üretilecek | `actions/attest` |
+| Köken belgesi (attestation) | Var, her sürümde | `actions/attest` |
 | SHA-256 özetleri | Var | `SHA256SUMS.txt` |
 | Bileşen listesi (SBOM, SPDX) | Var | `EasyPeek.spdx.json` |
 | Bağımlılıkların açık, lisans ve kaynak denetimi | Var, her itişte ve haftalık | [`deny.toml`](../../deny.toml) |
