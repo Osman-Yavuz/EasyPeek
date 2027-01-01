@@ -1,6 +1,6 @@
 [package]
 name = "easypeek"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Her klavye için snap tap (SOCD) aracı"
 authors = ["Yavuz Çetin"]

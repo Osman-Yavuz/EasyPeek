@@ -3,7 +3,8 @@
 use crate::config::Config;
 use crate::engine::{Key, Mode, Pair};
 use crate::hook::{Cmd, Event, Handle, PairState};
-use crate::{icon, rules, win};
+use crate::rules::{self, Level};
+use crate::{icon, win};
 use eframe::egui::{self, *};
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -606,18 +607,16 @@ impl App {
         }
         if let Some(exe) = picked {
             self.adding = false;
-            if rules::lookup(&exe).is_some() {
-                self.pending = Some(exe);
-            } else {
-                self.config.games.push(exe);
-                changed = true;
-            }
+            self.pending = Some(exe);
         }
-        if let Some((exe, rule)) =
-            self.pending.clone().and_then(|e| rules::lookup(&e).map(|r| (e, r)))
-        {
-            let banned = rule.level == rules::Level::Forbidden;
-            let title = if banned { "Bu oyun eklenemez" } else { "Bu oyunda ban riski var" };
+        if let Some(exe) = self.pending.clone() {
+            let rule = rules::lookup(&exe);
+            let banned = rule.level == Level::Forbidden;
+            let title = match rule.level {
+                Level::Forbidden => "Bu oyun eklenemez",
+                Level::Unclear => "Bu oyunda ban riski var",
+                Level::Unknown => "Bu oyunda ban riski olabilir",
+            };
             ui.label(RichText::new(format!("{title}: {exe}. {}", rule.text)).color(WARN));
             ui.horizontal(|ui| {
                 if ui.button(if banned { "Tamam" } else { "Ekleme" }).clicked() {
@@ -641,11 +640,11 @@ impl App {
                 RichText::new("Oyununu aç, sonra buradan ekle. Listede olmayan programlarda klavyen dinlenmez.")
                     .color(MUTED),
             );
-        } else if self.config.games.iter().any(|g| rules::lookup(g).is_some()) {
+        } else if self.config.games.iter().any(|g| rules::lookup(g).level == Level::Unclear) {
             ui.label(RichText::new("Listende ban riski olan bir oyun var.").color(WARN));
         } else {
             ui.label(
-                RichText::new("Çevrimiçi oynuyorsan oyunun kurallarına bak; her oyun izin vermez.")
+                RichText::new("Her oyunda ban riski olabilir. Çevrimiçi oynuyorsan önce oyunun kurallarına bak.")
                     .color(MUTED),
             );
         }

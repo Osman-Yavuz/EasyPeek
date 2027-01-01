@@ -7,6 +7,8 @@ pub enum Level {
     Forbidden,
     /// Makro ya da girdi değiştirme yasak, ama bu özellik için açık bir cevap yok.
     Unclear,
+    /// Kuralını bilmediğimiz her oyun. Cevap olmaması izin sayılmaz.
+    Unknown,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -21,7 +23,7 @@ const fn rule(prefix: &'static str, level: Level, text: &'static str) -> Rule {
     Rule { prefix, level, text }
 }
 
-use Level::{Forbidden, Unclear};
+use Level::{Forbidden, Unclear, Unknown};
 pub const RULES: &[Rule] = &[
     rule(
         "cs2.",
@@ -82,13 +84,20 @@ pub const RULES: &[Rule] = &[
     ),
 ];
 
+const GENERAL: Rule = rule(
+    "",
+    Unknown,
+    "EasyPeek bu oyunun kurallarını bilmiyor. Birçok çevrimiçi oyun makroları yasaklıyor ve hesabını kapatabilir. Önce oyunun kurallarına bak.",
+);
+
 pub fn forbidden(exe: &str) -> bool {
-    lookup(exe).is_some_and(|r| r.level == Forbidden)
+    lookup(exe).level == Forbidden
 }
 
-pub fn lookup(exe: &str) -> Option<&'static Rule> {
+/// Listede olmayan oyun için genel uyarıyı döndürür.
+pub fn lookup(exe: &str) -> &'static Rule {
     let exe = exe.to_lowercase();
-    RULES.iter().find(|r| exe.starts_with(r.prefix))
+    RULES.iter().find(|r| exe.starts_with(r.prefix)).unwrap_or(&GENERAL)
 }
 
 #[cfg(test)]
@@ -97,9 +106,9 @@ mod tests {
 
     #[test]
     fn finds_every_executable_of_a_game() {
-        assert_eq!(lookup("CS2.exe").map(|r| r.level), Some(Forbidden));
+        assert_eq!(lookup("CS2.exe").level, Forbidden);
         for exe in ["r5apex.exe", "r5apex_dx12.exe", "RainbowSix_Vulkan.exe", "TslGame.exe"] {
-            assert_eq!(lookup(exe).map(|r| r.level), Some(Unclear), "{exe}");
+            assert_eq!(lookup(exe).level, Unclear, "{exe}");
         }
     }
 
@@ -111,9 +120,12 @@ mod tests {
     }
 
     #[test]
-    fn unknown_programs_have_no_rule() {
-        for exe in ["notepad.exe", "cs2demo.exe", "code.exe"] {
-            assert_eq!(lookup(exe), None, "{exe}");
+    fn games_we_do_not_know_get_the_general_warning() {
+        for exe in ["RobloxPlayerBeta.exe", "bilinmeyen-oyun.exe", "cs2demo.exe", ""] {
+            let rule = lookup(exe);
+            assert_eq!(rule.level, Unknown, "{exe}");
+            assert!(rule.text.contains("kurallar"), "{exe}");
+            assert!(!forbidden(exe), "{exe}");
         }
     }
 }

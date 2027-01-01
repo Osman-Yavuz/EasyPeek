@@ -5,7 +5,7 @@
 ## Riski azaltmak için
 
 1. **Oyunun kuralını oku.** Aşağıdaki tabloda "yasak" yazıyorsa kullanma.
-2. **Cevap yoksa bunu izin sayma.** Oyunun destek ekibine sor, cevabı sakla.
+2. **Cevap yoksa ya da oyunun tabloda değilse bunu izin sayma.** Oyunun destek ekibine sor, cevabı sakla.
 3. **Hesabın değerliyse dereceli maçta kullanma.** En güvenli yol tek kişilik oyunlar ve izin veren sunuculardır.
 4. **Turnuvada her zaman sor.** Turnuva kuralları oyunun kurallarından farklı olabilir.
 5. **Yasak olan bir oyuna girmeden önce EasyPeek'ten çık.** Sağ alttaki simgeye sağ tıkla, "Çık" de.
@@ -25,8 +25,12 @@
 | THE FINALS | Arka plandaki makro programları şüpheli sayılabilir. | [Ban politikası](https://id.embark.games/the-finals/support/faq/200-ban-enforcement-policy) |
 | Marvel Rivals | Fare makrolarına ceza veriliyor. Klavye için açıklama yok. | [Özet](https://cixgaming.com/articles/games-that-ban-snap-tap/) ¹ |
 | Call of Duty | Girdiyi değiştiren onaysız cihazlar yasak. | [Özet](https://cixgaming.com/articles/games-that-ban-snap-tap/) ¹ |
+| Roblox | Hile ve haksız avantaj sağlayan açıklar yasak. Makro ve snap tap'in adı geçmiyor. Roblox içindeki bazı oyunlar makroyu kendi kurallarında ayrıca yasaklıyor. | [Topluluk kuralları](https://about.roblox.com/community-standards) ², [örnek oyun kuralı](https://devforum.roblox.com/t/kill-sector-game-rules/4832856) ² |
+| Diğer bütün oyunlar | **Bilinmiyor.** Birçok çevrimiçi oyun makroları ya da izinsiz programları yasaklıyor. Kendi kuralını okumadan kullanma. | Oyunun kullanım koşulları |
 
 ¹ İlgili madde resmi sayfadan okunamadı; [bu derlemeye](https://cixgaming.com/articles/games-that-ban-snap-tap/) dayanıyor. (CS2 satırında yalnızca ESL kısmı.)
+
+² Sayfa açılamadı, yalnızca arama sonucundaki özet görülebildi.
 
 FACEIT'in sayfaları açılamadı, yalnızca arama sonucundaki özetler görülebildi. 2024 tarihli [blog yazısı](https://blog.faceit.com/harsher-punishments-and-multi-year-bans-for-toxicity-clarification-on-keyboard-rules-and-bd8a40f03955) bu özelliklere izin verileceğini, [koşulları](https://www.faceit.com/en/terms) ise makro ve otomasyonun yasak olduğunu söylüyor. Yazı, Valve'ın CS2 yasağından eski görünüyor. Orada oynuyorsan önce sor.
 
@@ -38,7 +42,7 @@ BattlEye, makro araçları gibi programlar yüzünden oyuncuyu [atabileceğini, 
 
 - **Kendiliğinden hiçbir oyunda çalışmaz.** Oyunu listeye sen eklersin.
 - **Kuralı izin vermeyen oyunda çalışmaz.** CS2, osu! ve Riot oyunları listeye eklenemez.
-- **Belirsiz oyunda uyarır.** Yukarıdaki diğer oyunlardan birini eklerken kuralı gösterir ve onay ister.
+- **Diğer bütün oyunlarda uyarır.** Hangi oyunu eklersen ekle, önce ban riskini gösterir ve onay ister. Kuralını bildiği oyunda kuralı da yazar.
 - **Kapalı başlar.** Her açılışta sen açana kadar tuşlarına dokunmaz.
 - **Listede olmayan programda klavyeyi dinlemez.** Kanca yalnızca listendeki bir oyun ya da EasyPeek'in kendi penceresi öndeyken kurulur.
 - **Oyuna dokunmaz.** Belleğini okumaz, dosyasını değiştirmez, içine kod sokmaz, sürücü kurmaz.

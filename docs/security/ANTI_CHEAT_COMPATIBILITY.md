@@ -36,7 +36,7 @@ Oyun oyun tablo ve kaynaklar: [ban rehberi](../ban-rehberi.md).
 | Davranış | Risk | Kod | Test |
 | --- | --- | --- | --- |
 | Kuralı izin vermeyen oyunlar (CS2, osu!, VALORANT, League of Legends, 2XKO) eklenemez. Ayar dosyasına elle yazılsa da çalışmaz. | Yasak oyunda yanlışlıkla kullanma | `RULES`, `forbidden` ([`rules.rs`](../../src/rules.rs)), `runs_in` ([`config.rs`](../../src/config.rs)) | `a_forbidden_game_never_runs_even_if_written_by_hand` |
-| Belirsiz oyunlarda kural gösterilir ve ayrıca onay istenir. | Bilmeden risk alma | `games` ([`ui.rs`](../../src/ui.rs)) | Elle denendi |
+| Eklenen her oyunda ban riski gösterilir ve ayrıca onay istenir. Tanınmayan oyunlar da buna dahildir. | Bilmeden risk alma | `games` ([`ui.rs`](../../src/ui.rs)) | Elle denendi |
 | Her açılışta kapalı başlar. Diğer ayarlar kalır. | Unutulmuş açık durum | `enabled` ([`config.rs`](../../src/config.rs)) | `it_always_starts_switched_off` |
 | Listede olmayan programda klavye dinlenmez. | Gereksiz görünürlük | `sync_hook` ([`hook.rs`](../../src/hook.rs)) | `runs_only_in_listed_games` |
 | Durum pencerede ve simgede görünür, `Ctrl+Alt+F8` her yerden kapatır. | Hangi durumda olduğunu bilmeme | `header`, `sync_tray` ([`ui.rs`](../../src/ui.rs)) | Gerçek pencerede denendi |

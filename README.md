@@ -17,7 +17,7 @@ A basılıyken D'ye bastığında oyun yalnızca D'yi görür. D'yi bırakınca,
 1. [EasyPeek kurulum programını](https://github.com/Osman-Yavuz/EasyPeek/releases/latest/download/EasyPeek-Kurulum-x64.exe) indir ve aç. Yönetici yetkisi istemez.
 2. Windows "Kişisel bilgisayarınızı korudu" derse nedeni programın imzasız olmasıdır. Dosyayı yukarıdaki düğmeden indirdiysen "Ek bilgi", sonra "Yine de çalıştır" de. Emin değilsen önce [dosyayı doğrula](#windows-uyarısı-ve-virüs-taraması).
 3. Sözleşmeyi ve riskleri oku, iki kutuyu işaretle. Kabul etmezsen hiçbir şey kurulmaz.
-4. EasyPeek'i ve oyununu aç. EasyPeek'te "Oyun ekle" ile oyununu listeye al. Kuralları izin vermeyen oyunlar eklenemez.
+4. EasyPeek'i ve oyununu aç. EasyPeek'te "Oyun ekle" ile oyununu listeye al. Kuralları izin vermeyen oyunlar eklenemez, diğerlerinde önce ban riski uyarısı çıkar.
 5. Soldaki düğmeyle ya da `Ctrl+Alt+F8` ile aç. Güvenlik için her açılışta kapalı başlar.
 
 ### Kurulumsuz (taşınabilir)

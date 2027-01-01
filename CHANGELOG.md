@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## 0.1.1 (1 Ocak 2027)
+
+- Ban riski uyarısı artık eklenen her oyunda çıkıyor. Önceden yalnızca kuralı bilinen oyunlarda çıkıyordu, diğerleri uyarısız ekleniyordu.
+- Ban rehberine Roblox ve listede olmayan oyunlar eklendi.
+
 ## 0.1.0 (1 Ocak 2027)
 
 İlk sürüm.
