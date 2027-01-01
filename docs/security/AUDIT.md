@@ -84,8 +84,8 @@ CVSS 3.1 değerleri tahmindir.
 
 - **Neden:** Bağımlılıkların derleme betikleri, depoya yazabilen ve köken belgesi imzalayabilen bir işte çalışıyordu.
 - **Düzeltme:** Derleme okuma yetkisiyle, yayın ayrı bir işte ve depo sahibinin onayıyla ([`release.yml`](../../.github/workflows/release.yml)).
-- **Test:** Paketleme adımları bir deneme dalında çalıştırıldı. Gerçek sürüm etiketi açılmadığı için yayın işi denenmedi.
-- **Durum: FIXED BUT NOT FULLY VERIFIED**
+- **Test:** v0.1.0 bu yolla yayınlandı. Derleme işi yazma yetkisi olmadan çalıştı, yayın işi depo sahibinin onayını bekledi, köken belgesi doğrulandı.
+- **Durum: FIXED AND VERIFIED**
 
 ### G-7 Korumasız dal ve etiketler — orta (depo ayarı, CVSS verilmedi)
 
@@ -156,4 +156,4 @@ Pull request kapalı olduğu için Dependabot güncelleme isteği açamaz. Onun 
 
 ## Son değerlendirme
 
-Bu incelemede, yetkisiz birinin EasyPeek üzerinden bilgisayara uzaktan erişmesini, kod çalıştırmasını ya da yetki yükseltmesini sağlayan bilinen bir yol kalmadı. Programın ağ kodu olmaması en büyük saldırı alanını ortadan kaldırıyor. Tam doğrulanamayan iki konu var: gerçek bir UAC onayıyla yönetici olarak açma (G-2) ve ilk gerçek sürümün yayın işi (G-6). Bu sonuç bugünkü kod içindir; kesin güvenlik sözü değildir.
+Bu incelemede, yetkisiz birinin EasyPeek üzerinden bilgisayara uzaktan erişmesini, kod çalıştırmasını ya da yetki yükseltmesini sağlayan bilinen bir yol kalmadı. Programın ağ kodu olmaması en büyük saldırı alanını ortadan kaldırıyor. Tam doğrulanamayan bir konu var: gerçek bir UAC onayıyla yönetici olarak açma (G-2). Bu sonuç bugünkü kod içindir; kesin güvenlik sözü değildir.
