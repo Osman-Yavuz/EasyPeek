@@ -1,6 +1,6 @@
 # Güvenlik denetimi
 
-Tarih: 1 Ocak 2027. Kapsam: bütün kaynak kod, derleme betikleri, kurulum programı, iş akışları, bağımlılıklar, Git geçmişi ve depo ayarları. Denetimi projenin geliştirilmesinde kullanılan yapay zekâ aracı yaptı; bağımsız bir kuruluş incelemedi. **Hiçbir denetim bir programın yüzde yüz güvenli olduğunu göstermez.**
+Tarih: 1 Ocak 2027. Kapsam: bütün kaynak kod, derleme betikleri, kurulum programı, iş akışları, bağımlılıklar, Git geçmişi ve depo ayarları. Bu, projenin kendi iç denetimidir; bağımsız bir kuruluş incelemedi. **Hiçbir denetim bir programın yüzde yüz güvenli olduğunu göstermez.**
 
 ## Mimari ve saldırı yüzeyi
 
