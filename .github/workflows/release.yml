@@ -42,7 +42,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir paket tasinabilir
-          cp target/release/EasyPeek.exe EULA.tr.md EULA.en.md LICENSE THIRD-PARTY-LICENSES.md README.md tasinabilir
+          cp target/release/EasyPeek.exe EULA.tr.md EULA.en.md LICENSE THIRD-PARTY-LICENSES.md README.md README.tr.md tasinabilir
           (cd tasinabilir && 7z a -tzip ../paket/EasyPeek-windows-x64.zip . > /dev/null)
           cp target/kurulum/EasyPeek-Kurulum-x64.exe EULA.tr.md EULA.en.md paket
           gh api "repos/$GITHUB_REPOSITORY/dependency-graph/sbom" --jq .sbom > paket/EasyPeek.spdx.json

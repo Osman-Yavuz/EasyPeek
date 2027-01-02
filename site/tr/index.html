@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Her Klavyeye Ücretsiz Snap Tap: Windows için SOCD Programı</title>
+<meta name="description" content="EasyPeek her klavyeye snap tap (SOCD) özelliği ekler. Ücretsiz, açık kaynak, sürücü kurmaz. Kullanmadan önce oyunun ban riskini gösterir. Windows 10 ve 11.">
+<link rel="canonical" href="https://osman-yavuz.github.io/EasyPeek/tr/">
+<link rel="alternate" hreflang="en" href="https://osman-yavuz.github.io/EasyPeek/">
+<link rel="alternate" hreflang="tr" href="https://osman-yavuz.github.io/EasyPeek/tr/">
+<link rel="alternate" hreflang="x-default" href="https://osman-yavuz.github.io/EasyPeek/">
+<meta name="theme-color" content="#D5DCE1">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Her Klavyeye Ücretsiz Snap Tap: Windows için SOCD Programı">
+<meta property="og:description" content="EasyPeek her klavyeye snap tap (SOCD) özelliği ekler. Ücretsiz, açık kaynak, sürücü kurmaz. Kullanmadan önce oyunun ban riskini gösterir. Windows 10 ve 11.">
+<meta property="og:url" content="https://osman-yavuz.github.io/EasyPeek/tr/">
+<meta property="og:image" content="https://osman-yavuz.github.io/EasyPeek/img/social.png">
+<meta property="og:locale" content="tr_TR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../img/icon.png">
+<link rel="stylesheet" href="../site.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "EasyPeek", "url": "https://osman-yavuz.github.io/EasyPeek/tr/", "description": "EasyPeek her klavyeye snap tap (SOCD) özelliği ekler. Ücretsiz, açık kaynak, sürücü kurmaz. Kullanmadan önce oyunun ban riskini gösterir. Windows 10 ve 11.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Windows 10, Windows 11", "offers": {"@type": "Offer", "price": 0, "priceCurrency": "USD"}, "downloadUrl": "https://github.com/Osman-Yavuz/EasyPeek/releases/latest/download/EasyPeek-Kurulum-x64.exe", "image": "https://osman-yavuz.github.io/EasyPeek/img/social.png", "license": "https://opensource.org/license/mit", "isAccessibleForFree": true, "inLanguage": "tr", "author": {"@type": "Person", "name": "Yavuz Çetin", "url": "https://github.com/Osman-Yavuz"}, "sameAs": ["https://github.com/Osman-Yavuz/EasyPeek"]}</script>
+<script src="../site.js" defer></script>
+</head>
+<body>
+<header><strong>EasyPeek</strong><nav><a href="https://github.com/Osman-Yavuz/EasyPeek">Kaynak kodu</a><a href="../" hreflang="en" lang="en">English</a></nav></header>
+<main>
+<section class="top">
+  <div>
+    <h1>Elindeki klavyeye snap tap ekle</h1>
+    <p class="lead">A basılıyken D’ye bas, oyun yalnızca D’yi görür. D’yi bırak, A geri gelir.</p>
+  </div>
+  <div class="buy">
+    <p class="risk"><b>Önce riski bil.</b> EasyPeek kullanmak oyun hesabının kapatılmasına yol açabilir. Counter-Strike 2’de yasaktır. <a href="#risk">Riskleri oku</a></p>
+    <a class="get" href="https://github.com/Osman-Yavuz/EasyPeek/releases/latest/download/EasyPeek-Kurulum-x64.exe">Windows için indir</a>
+    <p class="small">Yaklaşık 4,5 MB, Windows 10 ve 11. Ücretsiz ve açık kaynak.</p>
+  </div>
+</section>
+<section class="demo" id="demo" data-none="hiçbiri">
+  <h2>Burada dene: A’yı basılı tut, sonra D’ye bas</h2>
+  <div class="lanes">
+    <div class="caps"><button type="button" data-key="0" aria-label="Tuş A">A</button><button type="button" data-key="1" aria-label="Tuş D">D</button></div>
+    <canvas id="lanes" aria-hidden="true"></canvas>
+  </div>
+  <p class="sees">Oyunun gördüğü: <b id="sees">hiçbiri</b></p>
+  <p class="small">Çerçeve senin bastığın, dolu kısım oyunun gördüğü.</p>
+</section>
+<section class="two">
+  <h2>Dört kuraldan birini seç</h2>
+  <dl><div><dt>Son basılan kazanır</dt><dd>Yeni basılan geçerli olur. Snap tap budur.</dd></div><div><dt>İkisi birden basılıysa dur</dt><dd>Hiçbiri gitmez.</dd></div><div><dt>İlk basılan kazanır</dt><dd>İlk tuş bırakılana kadar ikincisi bekler.</dd></div><div><dt>Hep şu tuş kazanır</dt><dd>Seçtiğin tuş geçerli olur.</dd></div></dl>
+</section>
+<section class="warned" id="risk">
+  <h2>Kurmadan önce oku</h2>
+  <ul><li><b>Counter-Strike 2 ve osu! yasaklıyor.</b> Riot’un koşulları da otomasyon programlarını yasaklıyor. Bu oyunları EasyPeek’e ekleyemezsin.</li><li><b>Birçok oyun makroları yasaklıyor,</b> snap tap için bir şey söylemiyor. Cevap yoksa bunu izin sayma. <a href="https://github.com/Osman-Yavuz/EasyPeek/blob/main/docs/ban-rehberi.md">Kaynaklı oyun listesine bak.</a></li><li><b>Kimse “ban yemezsin” diye söz veremez.</b> Kararı oyunun yapımcısı verir. EasyPeek hile korumasından saklanmak için hiçbir şey yapmaz.</li></ul>
+</section>
+<section class="two">
+  <h2>Klavyeni dinliyor, o yüzden kontrol et</h2>
+  <div><dl><div><dt>Yalnızca eklediğin oyunlarda</dt><dd>Klavye kancası yalnızca listendeki bir oyun ya da EasyPeek penceresi öndeyken kurulur. <a href="https://github.com/Osman-Yavuz/EasyPeek/blob/main/src/hook.rs">Kancanın tamamını oku.</a></dd></div><div><dt>Tuşların saklanmaz</dt><dd>Diske yazılmaz, hiçbir yere gönderilmez.</dd></div><div><dt>Tek ağ bağlantısı</dt><dd>Açılışta GitHub’a yeni sürüm olup olmadığını sorar. Kapatabilirsin. <a href="https://github.com/Osman-Yavuz/EasyPeek/blob/main/src/update.rs">Kodu gör.</a></dd></div><div><dt>Herkesin önünde derlenir</dt><dd>Her sürümü GitHub, açık koddan derler ve nereden geldiğini gösteren imzalı bir belge ekler. <a href="https://github.com/Osman-Yavuz/EasyPeek/blob/main/SECURITY.md">Dosyanı nasıl doğrularsın?</a></dd></div></dl><p class="small note">Program henüz kod imzası taşımıyor, bu yüzden Windows “bilinmeyen yayıncı” diyebilir. Bazı antivirüsler de klavye dinleyen programlarda yanlış alarm verir. Antivirüsünü kapatma.</p></div>
+</section>
+<section class="two">
+  <h2>Sorular</h2>
+  <dl><div><dt>SOCD nedir?</dt><dd>Sol ve sağ gibi iki zıt yöne aynı anda basmaktır. SOCD kuralı hangi tuşun geçerli olacağını belirler.</dd></div><div><dt>Özel klavye gerekir mi?</dt><dd>Hayır. Sıradan klavyeyle, yazılımla çalışır. Özel anahtar isteyen rapid trigger özelliğini eklemez.</dd></div><div><dt>Sürücü kuruyor mu?</dt><dd>Hayır. Oyunun dosyalarına ve belleğine de dokunmaz.</dd></div><div><dt>Ücretsiz mi?</dt><dd>Evet, MIT lisanslıdır. Hesap ve reklam yok.</dd></div></dl>
+</section>
+</main>
+<footer><a href="https://github.com/Osman-Yavuz/EasyPeek">GitHub</a><a href="https://github.com/Osman-Yavuz/EasyPeek/issues">Sorun bildir</a><a href="https://github.com/Osman-Yavuz/EasyPeek/blob/main/EULA.tr.md">Sözleşme</a><a href="https://github.com/Osman-Yavuz/EasyPeek/blob/main/LICENSE">MIT lisansı</a></footer>
+</body>
+</html>
